@@ -357,19 +357,29 @@ $("generateBtn").addEventListener("click",async()=>{
   const model=await uploadModelIfNeeded();
   await setDoc(doc(state.db,"events",event.id),{categories,updatedAt:serverTimestamp()},{merge:true});
   const used=new Set();const all=[];const batchRef=doc(collection(state.db,"batches"));const batchId=batchRef.id;
-  const {jsPDF}=window.jspdf;const pageW=img.naturalWidth/5,pageH=img.naturalHeight/5;
-  const docPdf=new jsPDF({orientation:img.naturalWidth>=img.naturalHeight?"landscape":"portrait",unit:"mm",format:[pageW,pageH],compress:true});
-  const qx=state.rect.x*pageW,qy=state.rect.y*pageH,qw=state.rect.w*pageW,qh=state.rect.h*pageH;let index=0;
+  const {jsPDF}=window.jspdf;const ticketW=img.naturalWidth/5,ticketH=img.naturalHeight/5;
+  // PDF A4 portrait : 6 billets par feuille, en 1 colonne × 6 rangées.
+  // Chaque emplacement mesure 210 × 49,5 mm, soit le format du ticket conçu.
+  const sheetW=210,sheetH=297,columns=1,rowsPerPage=6;
+  const cellW=sheetW/columns,cellH=sheetH/rowsPerPage;
+  const scale=Math.min(cellW/ticketW,cellH/ticketH);
+  const drawW=ticketW*scale,drawH=ticketH*scale;
+  const docPdf=new jsPDF({orientation:"portrait",unit:"mm",format:"a4",compress:true});
+  const qx=state.rect.x*ticketW,qy=state.rect.y*ticketH,qw=state.rect.w*ticketW,qh=state.rect.h*ticketH;let index=0;
   const prefix=(event.prefix||"Y7").replace(/[^A-Z0-9]/gi,"").slice(0,8)||"Y7";
   for(const cat of categories){
    for(let j=0;j<cat.quantity;j++){
     const ticketId=randomId(prefix,used);all.push({id:ticketId,category:cat.name,price:cat.price||"",eventId:event.id,eventName:event.name,batchId,status:"produit"});
-    if(index>0)docPdf.addPage([pageW,pageH],pageW>=pageH?"landscape":"portrait");
+    if(index>0&&index%rowsPerPage===0)docPdf.addPage("a4","portrait");
+    const slot=index%rowsPerPage,col=0,row=slot;
+    const cellX=col*cellW,cellY=row*cellH;
+    const ticketX=cellX+(cellW-drawW)/2,ticketY=cellY+(cellH-drawH)/2;
     const imageFormat=(model?.contentType||state.modelFile?.type||"image/jpeg")==="image/png"?"PNG":"JPEG";
-    docPdf.addImage(img,imageFormat,0,0,pageW,pageH,undefined,"FAST");
-    const qr=await makeQR(ticketId);const side=Math.min(qw,qh)*.88;docPdf.addImage(qr,"PNG",qx+(qw-side)/2,qy+(qh-side)/2,side,side);
+    docPdf.addImage(img,imageFormat,ticketX,ticketY,drawW,drawH,undefined,"FAST");
+    const qr=await makeQR(ticketId);const side=Math.min(qw,qh)*scale*.88;
+    docPdf.addImage(qr,"PNG",ticketX+(qx+qw/2)*scale-side/2,ticketY+(qy+qh/2)*scale-side/2,side,side);
     index++;$("progressBar").style.width=(index/total*100)+"%";$("productionLog").textContent=`Création du billet ${index} / ${total} · ${cat.name}`;
-    if(index%4===0)await wait(5);
+    if(index%rowsPerPage===0)await wait(5);
    }
   }
   // Les billets sont écrits en lots Firestore de 450 documents maximum.
