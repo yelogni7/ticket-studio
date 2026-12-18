@@ -90,6 +90,8 @@ button{cursor:pointer}
 .stack{display:grid;gap:13px}
 .category-row{display:grid;grid-template-columns:minmax(0,1fr) 105px 34px;gap:8px;align-items:end;margin-bottom:9px}
 .category-row .remove{height:37px;border:1px solid #684135;background:transparent;color:#e9a08b;border-radius:7px}
+.layout-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.layout-summary{margin-top:12px}
 .preview-img{width:100%;display:block;border-radius:6px;background:#090605}
 .progress{height:5px;background:#ffffff16;border-radius:20px;overflow:hidden;margin-top:10px}
 .progress span{display:block;height:100%;width:0;background:var(--orange);transition:width .15s}
@@ -108,7 +110,7 @@ td{color:#eee0d7}
 .footer{margin-top:30px;border-top:1px solid var(--line);padding-top:14px;display:flex;justify-content:space-between;gap:10px;color:#806d63;font-size:9px}
 .toast{position:fixed;right:18px;bottom:18px;z-index:50;background:#2b1b14;border:1px solid var(--orange);color:var(--white);padding:12px 15px;border-radius:9px;font-size:11px;max-width:min(380px,calc(100vw - 36px));box-shadow:0 12px 35px #0008}
 @media(max-width:980px){.app{grid-template-columns:205px 1fr}.grid-main,.two-col{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:680px){.app{display:block}.sidebar{position:sticky;top:0;z-index:20;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line);gap:10px}.brand{padding:0 4px}.brand-mark{width:34px;height:34px}.nav-label,.sidebar-bottom{display:none}.nav{display:flex;overflow:auto;gap:4px}.nav button{white-space:nowrap;width:auto;padding:9px 10px;font-size:10px}.nav-icon{width:auto}.main{padding:15px 13px 35px}.topbar{padding-bottom:13px}.topbar h1{font-size:14px}.user-chip{max-width:115px}.hero{padding:22px 0 14px}.hero-side{display:none}.event-list{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.full{grid-column:auto}.category-row{grid-template-columns:minmax(0,1fr) 83px 32px}.footer{flex-direction:column}.panel-body{padding:13px}}
+@media(max-width:680px){.app{display:block}.sidebar{position:sticky;top:0;z-index:20;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line);gap:10px}.brand{padding:0 4px}.brand-mark{width:34px;height:34px}.nav-label,.sidebar-bottom{display:none}.nav{display:flex;overflow:auto;gap:4px}.nav button{white-space:nowrap;width:auto;padding:9px 10px;font-size:10px}.nav-icon{width:auto}.main{padding:15px 13px 35px}.topbar{padding-bottom:13px}.topbar h1{font-size:14px}.user-chip{max-width:115px}.hero{padding:22px 0 14px}.hero-side{display:none}.event-list{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.full{grid-column:auto}.category-row{grid-template-columns:minmax(0,1fr) 83px 32px}.layout-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.footer{flex-direction:column}.panel-body{padding:13px}}
 </style>
 </head>
 <body>
@@ -192,7 +194,20 @@ td{color:#eee0d7}
       <button class="btn" id="generateBtn" style="width:100%;margin-top:14px" disabled>Générer PDF + registre</button>
       <div class="progress"><span id="progressBar"></span></div><div class="muted" id="productionLog" style="margin-top:9px">En attente de configuration.</div>
      </div></section>
-     <section class="panel"><div class="panel-head"><h3>03 · Aperçu du modèle</h3><span>Visuel actif</span></div><div class="panel-body"><img id="previewImg" class="preview-img" alt="Aperçu du billet"><p class="muted" id="previewCaption">Aucun modèle chargé.</p></div></section>
+     <section class="panel"><div class="panel-head"><h3>03 · Mise en page PDF</h3><span>Réglages par événement</span></div><div class="panel-body">
+      <div class="layout-fields">
+       <div class="field"><label for="layoutWidth">Largeur du ticket (cm)</label><input id="layoutWidth" type="number" min="1" max="21" step="0.01" value="21"></div>
+       <div class="field"><label for="layoutHeight">Hauteur du ticket (cm)</label><input id="layoutHeight" type="number" min="1" max="29.7" step="0.01" value="4.95"></div>
+       <div class="field"><label for="layoutColumns">Colonnes</label><input id="layoutColumns" type="number" min="1" max="10" step="1" value="1"></div>
+       <div class="field"><label for="layoutRows">Rangées</label><input id="layoutRows" type="number" min="1" max="20" step="1" value="6"></div>
+       <div class="field"><label for="layoutMargin">Marge (mm)</label><input id="layoutMargin" type="number" min="0" max="30" step="0.5" value="0"></div>
+       <div class="field"><label for="layoutGap">Espacement (mm)</label><input id="layoutGap" type="number" min="0" max="30" step="0.5" value="0"></div>
+      </div>
+      <div class="notice layout-summary" id="layoutSummary">6 tickets par feuille A4 portrait · 21 × 4,95 cm.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn secondary small" type="button" id="saveLayoutBtn">Enregistrer ces réglages</button><button class="btn secondary small" type="button" id="resetLayoutBtn">Réglages par défaut</button></div>
+      <p class="muted" style="margin:10px 0 0">Le visuel est ajusté sans déformation dans les dimensions indiquées. Les réglages sont conservés séparément pour chaque événement.</p>
+     </div></section>
+     <section class="panel"><div class="panel-head"><h3>04 · Aperçu du modèle</h3><span>Visuel actif</span></div><div class="panel-body"><img id="previewImg" class="preview-img" alt="Aperçu du billet"><p class="muted" id="previewCaption">Aucun modèle chargé.</p></div></section>
     </div>
    </div>
   </section>
@@ -309,7 +324,7 @@ async function loadEventModel(id){
   state.rect=m.rect||state.rect;
   try{const blob=await readLocalModel(localModelKey(id));if(blob){state.modelUrl=URL.createObjectURL(blob);$("ticketImg").src=state.modelUrl;$("previewImg").src=state.modelUrl;$("modelStatus").textContent="Modèle disponible sur cet appareil (stockage local).";$("previewCaption").textContent="Modèle de "+state.activeEvent.name;$("generateBtn").disabled=false}else{$("modelStatus").textContent="Modèle enregistré sur un autre appareil ou navigateur. Réimportez-le ici pour produire les billets."}}catch(err){console.error(err);$("modelStatus").textContent="Impossible de lire le modèle local. Réimportez le fichier."}
  }
- renderRect();renderCategories();
+ renderRect();renderCategories();renderLayoutSettings();
 }
 $("ticketFile").addEventListener("change",async e=>{
  const file=e.target.files?.[0];if(!file||!state.activeEvent)return;
@@ -330,6 +345,35 @@ function categoryRow(c,i){return `<div class="category-row"><div class="field"><
 function wireCategoryRows(){document.querySelectorAll(".category-row .remove").forEach(b=>b.onclick=()=>{if(document.querySelectorAll(".category-row").length===1){toast("Conservez au moins une catégorie.");return}b.closest(".category-row").remove()})}
 $("addCategoryBtn").onclick=()=>{const rows=readCategories();rows.push({name:"",quantity:50});$("categories").insertAdjacentHTML("beforeend",categoryRow(rows[rows.length-1],rows.length-1));wireCategoryRows()};
 function readCategories(){return [...document.querySelectorAll(".category-row")].map(r=>({name:r.querySelector(".cat-name").value.trim(),quantity:Number(r.querySelector(".cat-qty").value)}))}
+
+const DEFAULT_PRINT_LAYOUT={widthCm:21,heightCm:4.95,columns:1,rows:6,marginMm:0,gapMm:0};
+const layoutInputIds=["layoutWidth","layoutHeight","layoutColumns","layoutRows","layoutMargin","layoutGap"];
+function readPrintLayout(){return {widthCm:Number($("layoutWidth").value),heightCm:Number($("layoutHeight").value),columns:Number($("layoutColumns").value),rows:Number($("layoutRows").value),marginMm:Number($("layoutMargin").value),gapMm:Number($("layoutGap").value)}}
+function setPrintLayoutInputs(layout={}){const v={...DEFAULT_PRINT_LAYOUT,...layout};$("layoutWidth").value=v.widthCm;$("layoutHeight").value=v.heightCm;$("layoutColumns").value=v.columns;$("layoutRows").value=v.rows;$("layoutMargin").value=v.marginMm;$("layoutGap").value=v.gapMm;updateLayoutSummary()}
+function validatePrintLayout(layout){
+ const values=[layout.widthCm,layout.heightCm,layout.columns,layout.rows,layout.marginMm,layout.gapMm];
+ if(values.some(v=>!Number.isFinite(v))||layout.widthCm<=0||layout.heightCm<=0||!Number.isInteger(layout.columns)||!Number.isInteger(layout.rows)||layout.columns<1||layout.rows<1||layout.marginMm<0||layout.gapMm<0)return "Renseignez des dimensions et un nombre de rangées/colonnes valides.";
+ const usedW=layout.marginMm*2+layout.columns*layout.widthCm*10+(layout.columns-1)*layout.gapMm;
+ const usedH=layout.marginMm*2+layout.rows*layout.heightCm*10+(layout.rows-1)*layout.gapMm;
+ if(usedW>210.001||usedH>297.001)return `Cette disposition dépasse la feuille A4 (largeur utilisée : ${usedW.toFixed(1)} mm / 210 mm ; hauteur : ${usedH.toFixed(1)} mm / 297 mm).`;
+ return "";
+}
+function updateLayoutSummary(){
+ const layout=readPrintLayout(),error=validatePrintLayout(layout),summary=$("layoutSummary");
+ if(error){summary.textContent=error;summary.style.borderColor="#a64b40";return}
+ const count=layout.columns*layout.rows;
+ summary.textContent=`${count} ticket${count>1?"s":""} par feuille A4 portrait · ${layout.widthCm} × ${layout.heightCm} cm · ${layout.columns} colonne${layout.columns>1?"s":""} × ${layout.rows} rangée${layout.rows>1?"s":""}.`;
+ summary.style.borderColor="";
+}
+function renderLayoutSettings(){setPrintLayoutInputs(state.activeEvent?.printLayout||DEFAULT_PRINT_LAYOUT)}
+layoutInputIds.forEach(id=>$(id).addEventListener("input",updateLayoutSummary));
+$("resetLayoutBtn").addEventListener("click",()=>{setPrintLayoutInputs(DEFAULT_PRINT_LAYOUT);toast("Réglages par défaut restaurés. Enregistrez-les pour cet événement.")});
+$("saveLayoutBtn").addEventListener("click",async()=>{
+ if(!state.activeEvent||!state.user){toast("Sélectionnez d'abord un événement.");return}
+ const layout=readPrintLayout(),error=validatePrintLayout(layout);if(error){toast(error);return}
+ try{await setDoc(doc(state.db,"events",state.activeEvent.id),{printLayout:layout,updatedAt:serverTimestamp()},{merge:true});state.activeEvent.printLayout=layout;state.events=state.events.map(e=>e.id===state.activeEvent.id?{...e,printLayout:layout}:e);toast("Mise en page enregistrée pour cet événement.")}
+ catch(err){toast("Impossible d'enregistrer les réglages : "+friendlyError(err))}
+});
 async function uploadModelIfNeeded(){
  if(!state.modelFile)return state.activeEvent.model;
  const file=state.modelFile;
@@ -351,18 +395,20 @@ $("generateBtn").addEventListener("click",async()=>{
  const categories=readCategories();
  if(!categories.length||categories.some(c=>!c.name||!Number.isInteger(c.quantity)||c.quantity<1||c.quantity>500)){toast("Vérifiez les noms et quantités des catégories (1 à 500 par catégorie).");return}
  const total=categories.reduce((n,c)=>n+c.quantity,0);if(total>500){toast("Le total d'un lot ne peut pas dépasser 500 billets.");return}
+ const layout=readPrintLayout(),layoutError=validatePrintLayout(layout);if(layoutError){toast(layoutError);return}
  if(state.rect.w<.015||state.rect.h<.025){toast("Définissez une zone QR suffisamment grande.");return}
  const btn=$("generateBtn");btn.disabled=true;$("progressBar").style.width="0%";$("productionLog").textContent="Préparation du modèle et sauvegarde…";
  try{
   const model=await uploadModelIfNeeded();
-  await setDoc(doc(state.db,"events",event.id),{categories,updatedAt:serverTimestamp()},{merge:true});
+  await setDoc(doc(state.db,"events",event.id),{categories,printLayout:layout,updatedAt:serverTimestamp()},{merge:true});
+  state.activeEvent.printLayout=layout;
   const used=new Set();const all=[];const batchRef=doc(collection(state.db,"batches"));const batchId=batchRef.id;
   const {jsPDF}=window.jspdf;const ticketW=img.naturalWidth/5,ticketH=img.naturalHeight/5;
-  // PDF A4 portrait : 6 billets par feuille, en 1 colonne × 6 rangées.
-  // Chaque emplacement mesure 210 × 49,5 mm, soit le format du ticket conçu.
-  const sheetW=210,sheetH=297,columns=1,rowsPerPage=6;
-  const cellW=sheetW/columns,cellH=sheetH/rowsPerPage;
-  const scale=Math.min(cellW/ticketW,cellH/ticketH);
+  // Mise en page A4 portrait réglable et enregistrée par événement.
+  const sheetW=210,sheetH=297,columns=layout.columns,rowsPerPage=layout.rows;
+  const ticketsPerPage=columns*rowsPerPage,boxW=layout.widthCm*10,boxH=layout.heightCm*10;
+  const margin=layout.marginMm,gap=layout.gapMm;
+  const scale=Math.min(boxW/ticketW,boxH/ticketH);
   const drawW=ticketW*scale,drawH=ticketH*scale;
   const docPdf=new jsPDF({orientation:"portrait",unit:"mm",format:"a4",compress:true});
   const qx=state.rect.x*ticketW,qy=state.rect.y*ticketH,qw=state.rect.w*ticketW,qh=state.rect.h*ticketH;let index=0;
@@ -370,16 +416,16 @@ $("generateBtn").addEventListener("click",async()=>{
   for(const cat of categories){
    for(let j=0;j<cat.quantity;j++){
     const ticketId=randomId(prefix,used);all.push({id:ticketId,category:cat.name,price:cat.price||"",eventId:event.id,eventName:event.name,batchId,status:"produit"});
-    if(index>0&&index%rowsPerPage===0)docPdf.addPage("a4","portrait");
-    const slot=index%rowsPerPage,col=0,row=slot;
-    const cellX=col*cellW,cellY=row*cellH;
-    const ticketX=cellX+(cellW-drawW)/2,ticketY=cellY+(cellH-drawH)/2;
+    if(index>0&&index%ticketsPerPage===0)docPdf.addPage("a4","portrait");
+    const slot=index%ticketsPerPage,col=slot%columns,row=Math.floor(slot/columns);
+    const cellX=margin+col*(boxW+gap),cellY=margin+row*(boxH+gap);
+    const ticketX=cellX+(boxW-drawW)/2,ticketY=cellY+(boxH-drawH)/2;
     const imageFormat=(model?.contentType||state.modelFile?.type||"image/jpeg")==="image/png"?"PNG":"JPEG";
     docPdf.addImage(img,imageFormat,ticketX,ticketY,drawW,drawH,undefined,"FAST");
     const qr=await makeQR(ticketId);const side=Math.min(qw,qh)*scale*.88;
     docPdf.addImage(qr,"PNG",ticketX+(qx+qw/2)*scale-side/2,ticketY+(qy+qh/2)*scale-side/2,side,side);
     index++;$("progressBar").style.width=(index/total*100)+"%";$("productionLog").textContent=`Création du billet ${index} / ${total} · ${cat.name}`;
-    if(index%rowsPerPage===0)await wait(5);
+    if(index%ticketsPerPage===0)await wait(5);
    }
   }
   // Les billets sont écrits en lots Firestore de 450 documents maximum.
