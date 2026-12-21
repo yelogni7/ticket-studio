@@ -1,24 +1,21 @@
-const CACHE_NAME = "yelogni7-ticket-studio-v1";
+const CACHE_NAME = "yelogni7-ticket-studio-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/apple-touch-icon.png"
+  "./icon-192.png",
+  "./icon-512.png",
+  "./apple-touch-icon.png"
 ];
-
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    // L'installation ne doit pas échouer si GitHub Pages refuse une entrée facultative.
     await Promise.all(APP_SHELL.map(async path => {
       try { await cache.add(path); } catch (error) { console.warn("Ressource non mise en cache :", path, error); }
     }));
     await self.skipWaiting();
   })());
 });
-
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
@@ -26,12 +23,10 @@ self.addEventListener("activate", event => {
     await self.clients.claim();
   })());
 });
-
 self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
-
   if (request.mode === "navigate") {
     event.respondWith((async () => {
       try {
@@ -47,7 +42,6 @@ self.addEventListener("fetch", event => {
     })());
     return;
   }
-
   event.respondWith((async () => {
     const cached = await caches.match(request);
     if (cached) return cached;
