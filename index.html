@@ -321,7 +321,7 @@ async function resolveUserAccess(user){
   $("app").classList.add("hidden");$("accessScreen").classList.remove("hidden");
   const req=await getDoc(doc(state.db,"agentRequests",user.uid));
   $("accessTitle").textContent=req.exists()?"Demande en attente":"Compte non autorisé";
-  $("accessMessage").textContent=req.exists()?"Votre demande a bien été transmise. L’administrateur doit encore vous autoriser et vous affecter à un événement.":"Ce compte n’est pas encore autorisé. Déconnectez-vous et contactez l’administrateur.";
+  $("accessMessage").textContent=req.exists()?"Votre demande a bien été transmise. L’administrateur doit encore vous autoriser et vous affecter à un événement.":"Ce compte n’est pas encore autorisé. UID connecté : "+user.uid;
   setCloud(false,"Accès non autorisé");
  }catch(e){console.error(e);$("app").classList.add("hidden");$("accessScreen").classList.remove("hidden");$("accessTitle").textContent="Erreur d’accès";$("accessMessage").textContent=friendlyError(e);setCloud(false,"Erreur de synchronisation")}
 }
