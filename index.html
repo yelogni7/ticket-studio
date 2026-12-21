@@ -285,7 +285,7 @@ function renderAll(){
  $("statTickets").textContent=state.batches.reduce((n,b)=>n+(Number(b.quantity)||0),0).toLocaleString("fr-FR");
  $("statBatches").textContent=state.batches.length;
  const latest=state.batches[0]?.createdAt?.toDate?.();$("statLast").textContent=latest?latest.toLocaleDateString("fr-FR",{day:"2-digit",month:"short"}):"—";
- renderEventCards();renderRecent();populateEventSelects();renderBatches();
+ renderEventCards();populateEventSelects();renderBatches();
 }
 function eventCard(e){return `<article class="event-card"><div><span class="tag">${escapeHtml(e.prefix||"Y7")}</span></div><h3>${escapeHtml(e.name)}</h3><div class="event-meta">${dateLabel(e.date)}${e.time?" · "+escapeHtml(e.time):""}<br>${escapeHtml(e.place||"Lieu à préciser")}</div><div class="event-actions"><button class="btn small" data-produce="${e.id}">Produire</button><button class="btn secondary small" data-edit="${e.id}">Modifier</button><button class="btn secondary small" data-delete="${e.id}">Supprimer</button></div></article>`}
 function renderEventCards(){
