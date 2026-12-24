@@ -546,10 +546,53 @@ function agentCardHtml(a,isRequest){const selected=new Set(a.eventIds||[]);const
 async function saveAgentAssignment(uid,isRequest){const card=document.querySelector(`[data-agent-save="${CSS.escape(uid)}"]`)?.closest(".agent-card");if(!card)return;const eventIds=[...card.querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value);if(!eventIds.length){toast("Affectez au moins un événement.");return}try{const req=await getDoc(doc(state.db,"agentRequests",uid));const email=req.exists()?req.data().email:(await getDoc(doc(state.db,"agents",uid))).data()?.email||"";await setDoc(doc(state.db,"agents",uid),{ownerUid:state.user.uid,email,eventIds,active:true,updatedAt:serverTimestamp(),createdAt:serverTimestamp()},{merge:true});if(isRequest)await updateDoc(doc(state.db,"agentRequests",uid),{status:"approved",approvedAt:serverTimestamp()});toast("Affectations enregistrées.");await loadAgentManagement()}catch(e){toast("Enregistrement impossible : "+friendlyError(e))}}
 async function disableAgent(uid){if(!confirm("Désactiver cet agent ? Il ne pourra plus vérifier de billets."))return;try{await updateDoc(doc(state.db,"agents",uid),{active:false,updatedAt:serverTimestamp()});toast("Agent désactivé.");await loadAgentManagement()}catch(e){toast("Désactivation impossible : "+friendlyError(e))}}
 async function loadAgentEvents(){const ids=state.agent?.eventIds||[];const opts=[];for(const id of ids){try{const snap=await getDoc(doc(state.db,"events",id));if(snap.exists())opts.push({id:snap.id,...snap.data()})}catch(e){console.warn("Événement non accessible",id,e)}}$("verifyEvent").innerHTML=opts.length?opts.map(e=>`<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)}</option>`).join(""):'<option value="">Aucun événement affecté</option>';$("startScannerBtn").disabled=!opts.length;$("manualVerifyBtn").disabled=!opts.length;$("scanResult").textContent=opts.length?"Sélectionnez l’événement à contrôler puis ouvrez la caméra.":"Aucun événement ne vous a été affecté."}
-async function validateTicket(rawCode){const code=String(rawCode||"").trim();const eventId=$("verifyEvent").value;const box=$("scanResult");if(!code||!eventId){box.className="notice refused";box.textContent="REFUSÉ — Code ou événement manquant.";return}box.className="notice";box.textContent="Vérification en cours…";try{const q=query(collection(state.db,"tickets"),where("ownerUid","==",state.ownerUid),where("eventId","==",eventId),where("id","==",code));const found=await getDocs(q);if(found.empty){box.className="notice refused";box.textContent="REFUSÉ — Billet introuvable pour cet événement.";return}const ticketDoc=found.docs[0];let result="";await runTransaction(state.db,async tx=>{const fresh=await tx.get(ticketDoc.ref);if(!fresh.exists()){result="missing";return}const data=fresh.data();if(data.eventId!==eventId||data.ownerUid!==state.ownerUid){result="wrong";return}if(data.status!=="produit"){result="used";return}tx.update(ticketDoc.ref,{status:"utilisé",validatedAt:serverTimestamp(),validatedBy:state.user.uid,validatedByEmail:state.user.email||""});result="accepted"});if(result==="accepted"){box.className="notice accepted";box.textContent="ACCEPTÉ — Billet valide. Entrée autorisée."}else if(result==="used"){box.className="notice refused";box.textContent="DÉJÀ UTILISÉ — Ce billet a déjà été validé."}else{box.className="notice refused";box.textContent="REFUSÉ — Billet invalide pour cet événement."}}catch(e){console.error(e);box.className="notice refused";box.textContent="ERREUR DE VÉRIFICATION — "+friendlyError(e)}}
-async function startScanner(){if(!window.Html5Qrcode){toast("Le module de lecture QR n’est pas disponible. Vérifiez Internet.");return}if(!$("verifyEvent").value){toast("Aucun événement sélectionné.");return}try{state.scanner=new Html5Qrcode("qrReader");await state.scanner.start({facingMode:"environment"},{fps:10,qrbox:{width:250,height:250}},async decoded=>{await stopScanner();$("manualTicketCode").value=decoded;await validateTicket(decoded)},()=>{});$("startScannerBtn").disabled=true;$("stopScannerBtn").disabled=false;$("scanResult").className="notice";$("scanResult").textContent="Caméra active. Présentez le QR code du billet."}catch(e){console.error(e);toast("Ouverture de la caméra impossible : "+(e.message||e))}}
+let ticketAudioContext=null;
+function prepareTicketAudio(){
+ try{const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(!AudioContextClass)return;if(!ticketAudioContext)ticketAudioContext=new AudioContextClass();if(ticketAudioContext.state==="suspended")ticketAudioContext.resume().catch(()=>{})}catch(err){console.warn("Initialisation audio indisponible",err)}
+}
+function playTicketSound(kind){
+ try{
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextClass)return;
+  if(!ticketAudioContext)ticketAudioContext=new AudioContextClass();
+  const ctx=ticketAudioContext;
+  const play=()=>{
+   const accepted=kind==="accepted";
+   const tones=accepted?[{f:880,t:0,d:.16},{f:1175,t:.19,d:.2}]:[{f:220,t:0,d:.2},{f:165,t:.25,d:.2},{f:165,t:.5,d:.24}];
+   tones.forEach(tone=>{
+    const osc=ctx.createOscillator();
+    const gain=ctx.createGain();
+    const start=ctx.currentTime+tone.t;
+    osc.type=accepted?"sine":"sawtooth";
+    osc.frequency.setValueAtTime(tone.f,start);
+    gain.gain.setValueAtTime(.0001,start);
+    gain.gain.linearRampToValueAtTime(.78,start+.012);
+    gain.gain.exponentialRampToValueAtTime(.0001,start+tone.d);
+    osc.connect(gain);gain.connect(ctx.destination);
+    osc.start(start);osc.stop(start+tone.d+.015);
+   });
+  };
+  if(ctx.state==="suspended")ctx.resume().then(play).catch(()=>{});else play();
+ }catch(err){console.warn("Lecture du signal sonore impossible",err)}
+}
+async function validateTicket(rawCode){
+ const code=String(rawCode||"").trim();const eventId=$("verifyEvent").value;const box=$("scanResult");
+ if(!code||!eventId){box.className="notice refused";box.textContent="REFUSÉ — Code ou événement manquant.";playTicketSound("refused");return}
+ box.className="notice";box.textContent="Vérification en cours…";
+ try{
+  const q=query(collection(state.db,"tickets"),where("ownerUid","==",state.ownerUid),where("eventId","==",eventId),where("id","==",code));
+  const found=await getDocs(q);
+  if(found.empty){box.className="notice refused";box.textContent="REFUSÉ — Billet introuvable pour cet événement.";playTicketSound("refused");return}
+  const ticketDoc=found.docs[0];let result="";
+  await runTransaction(state.db,async tx=>{const fresh=await tx.get(ticketDoc.ref);if(!fresh.exists()){result="missing";return}const data=fresh.data();if(data.eventId!==eventId||data.ownerUid!==state.ownerUid){result="wrong";return}if(data.status!=="produit"){result="used";return}tx.update(ticketDoc.ref,{status:"utilisé",validatedAt:serverTimestamp(),validatedBy:state.user.uid,validatedByEmail:state.user.email||""});result="accepted"});
+  if(result==="accepted"){box.className="notice accepted";box.textContent="ACCEPTÉ — Billet valide. Entrée autorisée.";playTicketSound("accepted")}
+  else if(result==="used"){box.className="notice refused";box.textContent="DÉJÀ UTILISÉ — Ce billet a déjà été validé.";playTicketSound("refused")}
+  else{box.className="notice refused";box.textContent="REFUSÉ — Billet invalide pour cet événement.";playTicketSound("refused")}
+ }catch(e){console.error(e);box.className="notice refused";box.textContent="ERREUR DE VÉRIFICATION — "+friendlyError(e);playTicketSound("refused")}
+}
+async function startScanner(){prepareTicketAudio();if(!window.Html5Qrcode){toast("Le module de lecture QR n’est pas disponible. Vérifiez Internet.");return}if(!$("verifyEvent").value){toast("Aucun événement sélectionné.");return}try{state.scanner=new Html5Qrcode("qrReader");await state.scanner.start({facingMode:"environment"},{fps:10,qrbox:{width:250,height:250}},async decoded=>{await stopScanner();$("manualTicketCode").value=decoded;await validateTicket(decoded)},()=>{});$("startScannerBtn").disabled=true;$("stopScannerBtn").disabled=false;$("scanResult").className="notice";$("scanResult").textContent="Caméra active. Présentez le QR code du billet."}catch(e){console.error(e);toast("Ouverture de la caméra impossible : "+(e.message||e))}}
 async function stopScanner(){if(state.scanner){try{if(state.scanner.isScanning)await state.scanner.stop();state.scanner.clear()}catch(e){console.warn(e)}state.scanner=null}if($("startScannerBtn"))$("startScannerBtn").disabled=!$("verifyEvent")?.value;if($("stopScannerBtn"))$("stopScannerBtn").disabled=true}
-$("startScannerBtn").addEventListener("click",startScanner);$("stopScannerBtn").addEventListener("click",stopScanner);$("manualVerifyBtn").addEventListener("click",()=>validateTicket($("manualTicketCode").value));$("verifyEvent").addEventListener("change",()=>{$("scanResult").className="notice";$("scanResult").textContent="Événement sélectionné. Vous pouvez scanner un billet."});
+$("startScannerBtn").addEventListener("click",startScanner);$("stopScannerBtn").addEventListener("click",stopScanner);$("manualVerifyBtn").addEventListener("click",()=>{prepareTicketAudio();validateTicket($("manualTicketCode").value)});$("verifyEvent").addEventListener("change",()=>{$("scanResult").className="notice";$("scanResult").textContent="Événement sélectionné. Vous pouvez scanner un billet."});
 function renderAll(){
  $("statEvents").textContent=state.events.length;
  $("statTickets").textContent=state.batches.reduce((n,b)=>n+(Number(b.quantity)||0),0).toLocaleString("fr-FR");
