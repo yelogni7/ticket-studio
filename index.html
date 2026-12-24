@@ -134,6 +134,187 @@ td{color:#eee0d7}
 .launch-mark img{display:block;width:80%;height:80%;object-fit:contain}
 .launch-name{position:absolute;left:20px;right:20px;bottom:calc(28px + env(safe-area-inset-bottom));margin:0;text-align:center;color:#F4EEE0;font-size:clamp(15px,4.5vw,18px);font-weight:700;letter-spacing:.01em}
 @media(prefers-reduced-motion:reduce){.launch-screen{transition:none}}
+
+/* ============================================================
+   YELOGNI7 TICKET STUDIO — COUCHE MOTION DESIGN
+   Habillage exclusivement visuel : aucune règle métier modifiée.
+   Palette et typographie héritées intégralement du thème existant.
+   ============================================================ */
+
+:root{
+  --motion-ease:cubic-bezier(.2,.75,.25,1);
+  --motion-fast:180ms;
+  --motion-medium:320ms;
+}
+
+html{scroll-behavior:smooth}
+body{
+  background-image:
+    radial-gradient(ellipse at 88% 4%,rgba(255,121,46,.075),transparent 34%),
+    radial-gradient(ellipse at 8% 92%,rgba(255,121,46,.045),transparent 30%);
+  background-attachment:fixed;
+}
+
+/* Reflets d'ambiance très discrets */
+.sidebar,.login-card,.panel,.stat,.event-card,.agent-card{
+  position:relative;
+  isolation:isolate;
+}
+.sidebar:before,.login-card:before,.panel:before,.stat:before,.event-card:before,.agent-card:before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  z-index:-1;
+  opacity:0;
+  background:linear-gradient(125deg,rgba(255,121,46,.075),transparent 42%,rgba(255,121,46,.025));
+  transition:opacity var(--motion-medium) var(--motion-ease);
+}
+.panel:hover:before,.stat:hover:before,.event-card:hover:before,.agent-card:hover:before,.login-card:hover:before{
+  opacity:1;
+}
+
+/* Navigation : retour lumineux et déplacement subtil */
+.nav button{
+  position:relative;
+  overflow:hidden;
+  transition:background var(--motion-fast) ease,border-color var(--motion-fast) ease,
+             color var(--motion-fast) ease,transform var(--motion-fast) var(--motion-ease),
+             box-shadow var(--motion-fast) ease;
+}
+.nav button:after{
+  content:"";
+  position:absolute;
+  left:0;
+  top:22%;
+  bottom:22%;
+  width:2px;
+  border-radius:4px;
+  background:var(--orange);
+  opacity:0;
+  transform:scaleY(.35);
+  transition:opacity var(--motion-fast) ease,transform var(--motion-fast) ease;
+}
+.nav button:hover{transform:translateX(3px);box-shadow:0 5px 18px rgba(255,121,46,.07)}
+.nav button.active:after,.nav button:hover:after{opacity:1;transform:scaleY(1)}
+.nav button:active{transform:translateX(1px) scale(.99)}
+
+/* Boutons : halo, balayage lumineux et pression */
+.btn{
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+  transition:transform var(--motion-fast) var(--motion-ease),
+             box-shadow var(--motion-fast) ease,filter var(--motion-fast) ease,
+             border-color var(--motion-fast) ease,color var(--motion-fast) ease;
+}
+.btn:before{
+  content:"";
+  position:absolute;
+  top:-80%;
+  left:-55%;
+  width:38%;
+  height:260%;
+  transform:rotate(24deg) translateX(-220%);
+  background:linear-gradient(90deg,transparent,rgba(255,248,242,.34),transparent);
+  transition:transform 650ms var(--motion-ease);
+  pointer-events:none;
+}
+.btn:not(:disabled):hover{
+  transform:translateY(-2px);
+  box-shadow:0 7px 22px rgba(255,121,46,.2),0 0 0 1px rgba(255,121,46,.12);
+  filter:brightness(1.06);
+}
+.btn:not(:disabled):hover:before{transform:rotate(24deg) translateX(520%)}
+.btn:not(:disabled):active{transform:translateY(0) scale(.985);box-shadow:0 2px 9px rgba(255,121,46,.12)}
+.btn.secondary:not(:disabled):hover{box-shadow:0 0 18px rgba(255,121,46,.11)}
+.btn:focus-visible,.nav button:focus-visible{
+  outline:2px solid var(--orange);
+  outline-offset:3px;
+}
+.btn:disabled:before{display:none}
+
+/* Surfaces : profondeur et reflet au survol */
+.panel,.stat,.event-card,.login-card,.agent-card{
+  transition:transform var(--motion-medium) var(--motion-ease),
+             border-color var(--motion-medium) ease,
+             box-shadow var(--motion-medium) ease;
+}
+.panel:hover,.stat:hover,.event-card:hover,.agent-card:hover{
+  border-color:rgba(255,121,46,.34);
+  box-shadow:0 12px 34px rgba(0,0,0,.2),0 0 22px rgba(255,121,46,.045);
+}
+.stat:hover,.event-card:hover,.agent-card:hover{transform:translateY(-3px)}
+.login-card{box-shadow:0 24px 70px rgba(0,0,0,.32),0 0 34px rgba(255,121,46,.045)}
+.login-card:hover{border-color:rgba(255,121,46,.34);box-shadow:0 28px 76px rgba(0,0,0,.36),0 0 38px rgba(255,121,46,.075)}
+
+/* Champs : focus plus lisible sans changer les couleurs */
+.field input,.field select,.field textarea{
+  transition:border-color var(--motion-fast) ease,box-shadow var(--motion-fast) ease,
+             background var(--motion-fast) ease;
+}
+.field input:focus,.field select:focus,.field textarea:focus{
+  box-shadow:0 0 0 3px rgba(255,121,46,.09),0 0 18px rgba(255,121,46,.055);
+}
+
+/* Indicateurs et progression */
+.dot.ok{animation:ticket-pulse 2.8s ease-in-out infinite}
+.progress span{box-shadow:0 0 12px rgba(255,121,46,.42)}
+.tag{transition:background var(--motion-fast) ease,box-shadow var(--motion-fast) ease}
+.tag:hover{background:var(--soft);box-shadow:0 0 14px rgba(255,121,46,.08)}
+
+/* Arrivée douce des contenus, sans intervenir sur leur affichage JS */
+.page.active .hero{animation:ticket-rise 520ms var(--motion-ease) both}
+.page.active .stats,.page.active .grid-main,.page.active .two-col,
+.page.active>.panel,.page.active>.section-title,.page.active>.toolbar{
+  animation:ticket-rise 560ms var(--motion-ease) both;
+}
+.page.active .stats{animation-delay:55ms}
+.page.active .grid-main,.page.active .two-col{animation-delay:90ms}
+
+/* Écran de lancement : pulsation légère du médaillon existant */
+.launch-mark{
+  animation:ticket-mark-in 760ms var(--motion-ease) both, ticket-mark-glow 3.6s ease-in-out 800ms infinite;
+}
+.launch-name{animation:ticket-rise 700ms var(--motion-ease) 180ms both}
+
+@keyframes ticket-rise{
+  from{opacity:0;transform:translate3d(0,10px,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+@keyframes ticket-mark-in{
+  from{opacity:0;transform:translateY(12px) scale(.94)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes ticket-mark-glow{
+  0%,100%{box-shadow:0 12px 38px rgba(0,0,0,.22),0 0 0 rgba(255,121,46,0)}
+  50%{box-shadow:0 12px 38px rgba(0,0,0,.22),0 0 26px rgba(255,121,46,.12)}
+}
+@keyframes ticket-pulse{
+  0%,100%{box-shadow:0 0 7px rgba(141,201,160,.28)}
+  50%{box-shadow:0 0 12px rgba(141,201,160,.62)}
+}
+
+/* Adaptation tactile : aucun effet de survol persistant */
+@media(hover:none){
+  .btn:not(:disabled):hover,.nav button:hover,.stat:hover,.event-card:hover,.agent-card:hover{
+    transform:none;box-shadow:none;filter:none;
+  }
+  .btn:before{display:none}
+}
+
+/* Accessibilité : animations neutralisées si l'utilisateur le demande */
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.01ms!important;
+    scroll-behavior:auto!important;
+  }
+}
+
 </style>
 </head>
 <body>
