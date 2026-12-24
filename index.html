@@ -646,7 +646,7 @@ async function startScanner() {
         torchButton.disabled = !torchAvailable;
 
         torchButton.textContent = torchAvailable
-            ? "Activer la torche"
+            ? "Torche"
             : "Torche indisponible";
 
         $("scanResult").className = "notice";
@@ -680,8 +680,8 @@ async function toggleTorch() {
         state.torchOn = nextState;
 
         button.textContent = nextState
-            ? "Éteindre la torche"
-            : "Activer la torche";
+            ? "Éteindre"
+            : "Allumer";
 
     } catch (e) {
 
@@ -718,7 +718,7 @@ async function stopScanner() {
 
     if ($("torchBtn")) {
         $("torchBtn").disabled = true;
-        $("torchBtn").textContent = "Activer la torche";
+        $("torchBtn").textContent = "Torche";
     }
 
     if ($("startScannerBtn")) {
