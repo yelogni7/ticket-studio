@@ -582,7 +582,7 @@ async function validateTicket(rawCode){
  try{
   const q=query(collection(state.db,"tickets"),where("ownerUid","==",state.ownerUid),where("eventId","==",eventId),where("id","==",code));
   const found=await getDocs(q);
-  if(found.empty){box.className="notice refused";box.textContent="REFUSÉ ❌ — Faux code !.";playTicketSound("refused");return}
+  if(found.empty){box.className="notice refused";box.textContent="REFUSÉ ❌ — Faux code !";playTicketSound("refused");return}
   const ticketDoc=found.docs[0];let result="";
   await runTransaction(state.db,async tx=>{const fresh=await tx.get(ticketDoc.ref);if(!fresh.exists()){result="missing";return}const data=fresh.data();if(data.eventId!==eventId||data.ownerUid!==state.ownerUid){result="wrong";return}if(data.status!=="produit"){result="used";return}tx.update(ticketDoc.ref,{status:"utilisé",validatedAt:serverTimestamp(),validatedBy:state.user.uid,validatedByEmail:state.user.email||""});result="accepted"});
   if(result==="accepted"){box.className="notice accepted";box.textContent="ACCEPTÉ ✔️ — Laissez-passer.";playTicketSound("accepted")}
