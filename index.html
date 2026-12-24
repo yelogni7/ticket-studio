@@ -442,7 +442,7 @@ body{
    <div class="hero"><div><div class="eyebrow">Contrôle des accès</div><h2>Vérification des <span>billets.</span></h2><p>Scannez le QR code du billet. Chaque billet ne peut être accepté qu’une seule fois.</p></div></div>
    <section class="panel"><div class="panel-body stack">
     <div class="field"><label for="verifyEvent">Événement autorisé</label><select id="verifyEvent"><option value="">Chargement des affectations…</option></select></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="startScannerBtn">Scanner</button><button class="btn secondary" id="stopScannerBtn" disabled>Arrêter le scan</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="startScannerBtn">Scanner</button><button class="btn secondary" id="torchBtn" disabled>Torche</button><button class="btn secondary" id="stopScannerBtn" disabled>Arrêter le scan</button></div>
     <div id="qrReader" style="width:100%;max-width:520px;margin:auto"></div>
     <div id="scanResult" class="notice" aria-live="polite">Sélectionnez un événement puis ouvrez la caméra.</div>
     <div class="field"><label for="manualTicketCode">Saisie manuelle du code (si nécessaire)</label><div style="display:flex;gap:8px"><input id="manualTicketCode" placeholder="Identifiant du billet" autocomplete="off"><button class="btn secondary" id="manualVerifyBtn">Vérifier</button></div></div>
@@ -474,7 +474,7 @@ const firebaseConfig = {
 };
 
 const $ = id => document.getElementById(id);
-const state = {app:null,auth:null,db:null,user:null,role:null,agent:null,ownerUid:null,events:[],batches:[],activeEvent:null,modelUrl:"",modelFile:null,rect:{x:.82,y:.34,w:.14,h:.28},dragging:false,startX:0,startY:0,scanner:null};
+const state = {app:null,auth:null,db:null,user:null,role:null,agent:null,ownerUid:null,events:[],batches:[],activeEvent:null,modelUrl:"",modelFile:null,rect:{x:.82,y:.34,w:.14,h:.28},dragging:false,startX:0,startY:0,scanner:null,torchOn: false};
 const defaultCategories = [{name:"Standard",price:"",quantity:100}];
 let toastTimer;
 
@@ -590,9 +590,146 @@ async function validateTicket(rawCode){
   else{box.className="notice refused";box.textContent="REFUSÉ ❌ — Billet invalide !";playTicketSound("refused")}
  }catch(e){console.error(e);box.className="notice refused";box.textContent="ERREUR DE VÉRIFICATION — "+friendlyError(e);playTicketSound("refused")}
 }
-async function startScanner(){prepareTicketAudio();if(!window.Html5Qrcode){toast("Le module de lecture QR n’est pas disponible. Vérifiez Internet.");return}if(!$("verifyEvent").value){toast("Aucun événement sélectionné.");return}try{state.scanner=new Html5Qrcode("qrReader");await state.scanner.start({facingMode:"environment"},{fps:10,qrbox:{width:250,height:250}},async decoded=>{await stopScanner();$("manualTicketCode").value=decoded;await validateTicket(decoded)},()=>{});$("startScannerBtn").disabled=true;$("stopScannerBtn").disabled=false;$("scanResult").className="notice";$("scanResult").textContent="Caméra active. Présentez le QR code du billet."}catch(e){console.error(e);toast("Ouverture de la caméra impossible : "+(e.message||e))}}
-async function stopScanner(){if(state.scanner){try{if(state.scanner.isScanning)await state.scanner.stop();state.scanner.clear()}catch(e){console.warn(e)}state.scanner=null}if($("startScannerBtn"))$("startScannerBtn").disabled=!$("verifyEvent")?.value;if($("stopScannerBtn"))$("stopScannerBtn").disabled=true}
-$("startScannerBtn").addEventListener("click",startScanner);$("stopScannerBtn").addEventListener("click",stopScanner);$("manualVerifyBtn").addEventListener("click",()=>{prepareTicketAudio();validateTicket($("manualTicketCode").value)});$("verifyEvent").addEventListener("change",()=>{$("scanResult").className="notice";$("scanResult").textContent="Événement sélectionné. Vous pouvez scanner un billet."});
+async function startScanner() {
+    if (typeof prepareTicketAudio === "function") {
+        prepareTicketAudio();
+    }
+
+    if (!window.Html5Qrcode) {
+        toast("Le module de lecture QR n’est pas disponible. Vérifiez Internet.");
+        return;
+    }
+
+    if (!$("verifyEvent").value) {
+        toast("Aucun événement sélectionné.");
+        return;
+    }
+
+    try {
+        state.scanner = new Html5Qrcode("qrReader");
+
+        await state.scanner.start(
+            { facingMode: "environment" },
+            {
+                fps: 10,
+                qrbox: { width: 250, height: 250 }
+            },
+            async decoded => {
+                await stopScanner();
+                $("manualTicketCode").value = decoded;
+                await validateTicket(decoded);
+            },
+            () => {}
+        );
+
+        $("startScannerBtn").disabled = true;
+        $("stopScannerBtn").disabled = false;
+
+        state.torchOn = false;
+
+        const torchButton = $("torchBtn");
+        let torchAvailable = false;
+
+        try {
+            const capabilities =
+                state.scanner.getRunningTrackCapabilities?.();
+
+            torchAvailable = !!capabilities?.torch;
+
+        } catch (capabilityError) {
+            console.info(
+                "Détection de la torche indisponible",
+                capabilityError
+            );
+        }
+
+        torchButton.disabled = !torchAvailable;
+
+        torchButton.textContent = torchAvailable
+            ? "Activer la torche"
+            : "Torche indisponible";
+
+        $("scanResult").className = "notice";
+        $("scanResult").textContent =
+            "Caméra active. Présentez le QR code du billet.";
+
+    } catch (e) {
+        console.error(e);
+        toast("Ouverture de la caméra impossible : " + (e.message || e));
+    }
+}
+
+
+async function toggleTorch() {
+
+    if (!state.scanner || !state.scanner.isScanning) {
+        return;
+    }
+
+    const button = $("torchBtn");
+    const nextState = !state.torchOn;
+
+    try {
+
+        await state.scanner.applyVideoConstraints({
+            advanced: [
+                { torch: nextState }
+            ]
+        });
+
+        state.torchOn = nextState;
+
+        button.textContent = nextState
+            ? "Éteindre la torche"
+            : "Activer la torche";
+
+    } catch (e) {
+
+        console.warn("Commande de torche non prise en charge", e);
+
+        toast(
+            "La lampe torche n’est pas prise en charge par cet appareil ou ce navigateur."
+        );
+
+        button.disabled = true;
+        button.textContent = "Torche indisponible";
+    }
+}
+async function stopScanner() {
+
+    if (state.scanner) {
+
+        try {
+
+            if (state.scanner.isScanning) {
+                await state.scanner.stop();
+            }
+
+            state.scanner.clear();
+
+        } catch (e) {
+            console.warn(e);
+        }
+
+        state.scanner = null;
+    }
+
+    state.torchOn = false;
+
+    if ($("torchBtn")) {
+        $("torchBtn").disabled = true;
+        $("torchBtn").textContent = "Activer la torche";
+    }
+
+    if ($("startScannerBtn")) {
+        $("startScannerBtn").disabled = !$("verifyEvent")?.value;
+    }
+
+    if ($("stopScannerBtn")) {
+        $("stopScannerBtn").disabled = true;
+    }
+}
+$("startScannerBtn").addEventListener("click",startScanner);$("torchBtn").addEventListener("click", toggleTorch);$("stopScannerBtn").addEventListener("click",stopScanner);$("manualVerifyBtn").addEventListener("click",()=>{prepareTicketAudio();validateTicket($("manualTicketCode").value)});$("verifyEvent").addEventListener("change",()=>{$("scanResult").className="notice";$("scanResult").textContent="Événement sélectionné. Vous pouvez scanner un billet."});
 function renderAll(){
  $("statEvents").textContent=state.events.length;
  $("statTickets").textContent=state.batches.reduce((n,b)=>n+(Number(b.quantity)||0),0).toLocaleString("fr-FR");
