@@ -786,11 +786,35 @@ async function loadSubscriptionManagement(){
   log.innerHTML=payments.length?`<div class="table-wrap"><table><thead><tr><th>Date</th><th>Organisateur</th><th>Droit acheté</th><th>Montant</th><th>Moyen</th><th>Référence</th></tr></thead><tbody>${payments.map(p=>{const d=p.createdAt?.toDate?.();const org=byId.get(p.organizerUid);const access=p.accessType==="annual"?"Abonnement annuel":`Événement : ${p.eventName||p.eventId||"—"}`;return `<tr><td>${d?d.toLocaleString("fr-FR"):"—"}</td><td>${escapeHtml(org?.organizationName||p.organizerName||p.organizerUid||"—")}</td><td>${escapeHtml(access)}</td><td>${formatCfa(p.amountCfa)}</td><td>${escapeHtml(paymentMethodLabel(p.method))}</td><td>${escapeHtml(p.reference||"—")}</td></tr>`}).join("")}</tbody></table></div>`:'<div class="empty">Aucun paiement enregistré.</div>';
  }catch(e){overview.textContent="Impossible de charger les droits : "+friendlyError(e);const log=$("subscriptionPaymentLog");if(log)log.textContent="Impossible de charger le journal des paiements : "+friendlyError(e)}
 }
-$("billingType")?.addEventListener("change",()=>{$("billingEventWrap").classList.toggle("hidden",$("billingType").value!=="event");$("billingEvent").innerHTML='<option value="">Sélectionner un événement…</option>';});
+async function loadBillingEvents(){
+ const uid=$("billingOrganizer")?.value,select=$("billingEvent"),msg=$("billingMessage");
+ if(!select)return;
+ if(!uid){select.innerHTML='<option value="">Sélectionner d’abord un organisateur…</option>';return}
+ const previous=select.value;select.innerHTML='<option value="">Chargement des événements…</option>';
+ try{
+  const snap=await getDocs(query(collection(state.db,"events"),where("ownerUid","==",uid)));
+  const events=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"fr"));
+  select.innerHTML='<option value="">Sélectionner un événement…</option>'+events.map(e=>`<option value="${escapeHtml(e.id)}">${escapeHtml(e.name||e.id)}</option>`).join("");
+  if(events.some(e=>e.id===previous))select.value=previous;
+  if(!events.length){select.innerHTML='<option value="">Aucun événement pour cet organisateur</option>';msg.textContent="Cet organisateur n’a encore aucun événement enregistré."}
+  else msg.textContent=`${events.length} événement(s) trouvé(s). Enregistre uniquement un règlement effectivement reçu.`;
+ }catch(e){
+  console.error("Chargement des événements de facturation impossible",e);
+  select.innerHTML='<option value="">Événements indisponibles</option>';
+  msg.textContent="Impossible de charger les événements : "+friendlyError(e);
+ }
+}
+$("billingType")?.addEventListener("change",async()=>{
+ const isEvent=$("billingType").value==="event";
+ $("billingEventWrap").classList.toggle("hidden",!isEvent);
+ if(isEvent)await loadBillingEvents();
+ else $("billingEvent").innerHTML='<option value="">Sélectionner un événement…</option>';
+});
 $("billingOrganizer")?.addEventListener("change",async()=>{
- const uid=$("billingOrganizer").value,select=$("billingEvent"),msg=$("billingMessage");select.innerHTML='<option value="">Chargement…</option>';$("activateBillingBtn").disabled=!uid;
- if(!uid){select.innerHTML='<option value="">Sélectionner un événement…</option>';msg.textContent="Sélectionne un organisateur pour commencer.";return}
- try{const snap=await getDocs(query(collection(state.db,"events"),where("ownerUid","==",uid)));select.innerHTML='<option value="">Sélectionner un événement…</option>'+snap.docs.map(d=>`<option value="${escapeHtml(d.id)}">${escapeHtml(d.data().name||d.id)}</option>`).join("");msg.textContent="Enregistre uniquement un règlement effectivement reçu."}catch(e){select.innerHTML='<option value="">Événements indisponibles</option>';msg.textContent=friendlyError(e)}
+ const uid=$("billingOrganizer").value;
+ $("activateBillingBtn").disabled=!uid;
+ if(!uid){$("billingEvent").innerHTML='<option value="">Sélectionner un organisateur…</option>';$("billingMessage").textContent="Sélectionne un organisateur pour commencer.";return}
+ await loadBillingEvents();
 });
 $("activateBillingBtn")?.addEventListener("click",async()=>{
  const uid=$("billingOrganizer").value,type=$("billingType").value,eventId=$("billingEvent").value,amount=Number($("billingAmount").value),method=$("billingMethod").value,reference=$("billingReference").value.trim(),btn=$("activateBillingBtn");
