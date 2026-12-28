@@ -342,6 +342,29 @@ body{background:#fffaf6;color:#24150f;background-image:radial-gradient(ellipse a
 @media(max-width:680px){.app{display:block}.sidebar{position:sticky;top:0;z-index:20;padding:9px 12px;background:#fff;border-bottom:1px solid #eee2da;gap:8px}.brand{padding:0 4px 7px;border:0}.brand-logo{width:43px}.brand strong{font-size:12px}.nav-label,.sidebar-bottom{display:none}.nav{display:flex;overflow:auto;gap:4px}.nav button{white-space:nowrap;width:auto;padding:9px 10px;font-size:10px}.main{padding:14px 13px 34px}.topbar{padding-bottom:12px}.hero{padding:22px 0 14px}.saas-grid{grid-template-columns:1fr 1fr;gap:9px}.saas-tile{padding:13px}.saas-tile strong{font-size:21px}.saas-banner{align-items:flex-start;flex-direction:column;padding:16px}.login-card{padding:22px}}
 @media(max-width:390px){.saas-grid{grid-template-columns:1fr}}
 
+
+/* Navigation mobile en dock à cinq rubriques */
+.mobile-dock,.mobile-submenu{display:none}
+.user-chip{display:inline-flex;align-items:center;gap:8px}
+.user-avatar{width:29px;height:29px;display:inline-grid;place-items:center;border-radius:50%;background:#fff0e6;color:#b94e19;font-size:10px;font-weight:900;letter-spacing:.02em;flex:none}
+@media(max-width:680px){
+ .sidebar{position:static;display:block;padding:9px 14px 0;background:transparent;border:0;box-shadow:none}
+ .sidebar>div{display:none}.sidebar .brand{display:flex;padding:0 2px 7px}
+ .sidebar .nav{display:none}
+ .main{padding:10px 13px 112px}
+ .topbar{align-items:center;gap:8px}.topbar h1{font-size:19px}.top-actions{gap:7px}.top-actions .user-chip{font-size:10px;max-width:145px;overflow:hidden}.user-label{display:none}
+ .mobile-dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;z-index:80;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));height:72px;padding:5px 7px;background:#120B09;border-radius:27px;box-shadow:0 10px 30px rgba(18,11,9,.24);align-items:center}
+ .mobile-dock button{height:59px;border:0;background:transparent;color:#f7eee8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-family:inherit;font-size:9px;font-weight:600;cursor:pointer;border-radius:18px;min-width:0;padding:3px 1px}
+ .mobile-dock button .dock-icon{font-size:23px;line-height:1;color:#f6e9df}
+ .mobile-dock button.active{color:#FF792E}.mobile-dock button.active .dock-icon{color:#FF792E}
+ .mobile-dock button.dock-primary{height:76px;margin-top:-23px;background:#FF792E;color:#120B09;border:5px solid #fffaf6;border-radius:50%;width:68px;justify-self:center;box-shadow:0 4px 12px rgba(18,11,9,.2)}
+ .mobile-dock button.dock-primary .dock-icon{font-size:25px;color:#120B09}.mobile-dock button.dock-primary span:last-child{font-size:8px;font-weight:900}
+ .mobile-submenu{display:flex;position:fixed;z-index:79;bottom:calc(94px + env(safe-area-inset-bottom));left:16px;right:16px;padding:9px;background:#fffaf6;border:1px solid #f0dfd4;border-radius:16px;box-shadow:0 10px 30px rgba(18,11,9,.16);flex-direction:column;gap:4px}
+ .mobile-submenu button{border:0;background:transparent;color:#24150f;text-align:left;padding:12px 13px;border-radius:10px;font-family:inherit;font-size:12px;font-weight:600}
+ .mobile-submenu button:active,.mobile-submenu button:hover{background:#fff0e6;color:#b94e19}
+ .mobile-submenu.hidden{display:none}
+ body{padding-bottom:env(safe-area-inset-bottom)}
+}
 </style>
 </head>
 <body>
@@ -382,8 +405,16 @@ body{background:#fffaf6;color:#24150f;background-image:radial-gradient(ellipse a
   </nav></div>
   <div class="sidebar-bottom"><div class="cloud-state"><i class="dot" id="cloudDot"></i><span id="cloudLabel">Connexion en attente</span></div></div>
  </aside>
+ <nav class="mobile-dock" id="mobileDock" aria-label="Navigation principale">
+  <button type="button" data-mobile-group="home"><span class="dock-icon">⌂</span><span>Accueil</span></button>
+  <button type="button" data-mobile-group="events"><span class="dock-icon">▦</span><span>Événements</span></button>
+  <button type="button" class="dock-primary" data-mobile-group="tickets"><span class="dock-icon">▤</span><span>Billetterie</span></button>
+  <button type="button" data-mobile-group="team"><span class="dock-icon">♙</span><span>Équipe</span></button>
+  <button type="button" data-mobile-group="management"><span class="dock-icon">◫</span><span>Pilotage</span></button>
+ </nav>
+ <div class="mobile-submenu hidden" id="mobileSubmenu"></div>
  <main class="main">
-  <header class="topbar"><div><div class="eyebrow"></div><h1 id="pageHeading">Tableau de bord</h1></div><div class="top-actions"><span class="user-chip" id="userEmail">Administrateur</span><button class="btn secondary small" id="logoutBtn">Déconnexion</button></div></header>
+  <header class="topbar"><div><div class="eyebrow"></div><h1 id="pageHeading">Tableau de bord</h1></div><div class="top-actions"><span class="user-chip" id="userEmail"><span class="user-avatar" id="userAvatar">Y7</span><span id="userLabel">Administrateur</span></span><button class="btn secondary small" id="logoutBtn">Déconnexion</button></div></header>
 
   <section class="page active" id="page-dashboard">
    <div class="hero"><div><div class="eyebrow">Vue générale</div><h2>La production, <span>en maîtrise.</span></h2><p>Centralisez les modèles de billets, organisez les lots et retrouvez les registres de chaque événement depuis votre espace cloud.</p></div><div class="hero-side">STUDIO DE PRODUCTION<br>ESPACE PRIVÉ Y7</div></div>
@@ -536,9 +567,40 @@ function toast(message){const t=$("toast");t.textContent=message;t.classList.rem
 function setCloud(ok,label){$("cloudDot").className="dot "+(ok?"ok":"bad");$("cloudLabel").textContent=label}
 function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function dateLabel(v){if(!v)return "Date non définie";const d=new Date(v+"T00:00:00");return d.toLocaleDateString("fr-FR",{day:"2-digit",month:"short",year:"numeric"})}
-function showPage(name){if(state.role==="agent"&&name!=="verification")name="verification";document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));const titles={dashboard:"Vue d’ensemble",events:"Gestion des événements",studio:"Production de billets",registry:"Registres cloud",agents:"Agents de contrôle",saas:"Tableau de bord SaaS",organizers:"Organisateurs",subscriptions:"Abonnements et paiements",sales:"Gestion commerciale des ventes",verification:"Vérification des billets"};$("pageHeading").textContent=titles[name]||"Ticket Studio"}
+function showPage(name){if(state.role==="agent"&&name!=="verification")name="verification";document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));const group=state.role==="agent"?"tickets":name==="dashboard"?"home":name==="events"?"events":["studio","registry"].includes(name)?"tickets":name==="agents"||name==="verification"?"team":"management";document.querySelectorAll("#mobileDock button").forEach(b=>b.classList.toggle("active",b.dataset.mobileGroup===group));const titles={dashboard:"Vue d’ensemble",events:"Gestion des événements",studio:"Production de billets",registry:"Registres cloud",agents:"Agents de contrôle",saas:"Tableau de bord SaaS",organizers:"Organisateurs",subscriptions:"Abonnements et paiements",sales:"Gestion commerciale des ventes",verification:"Vérification des billets"};$("pageHeading").textContent=titles[name]||"Ticket Studio"}
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.goto)));
+const mobileGroups={
+ home:[{page:"dashboard",label:"Vue d’ensemble"}],
+ events:[{page:"events",label:"Gestion des événements"}],
+ tickets:[{page:"studio",label:"Production de billets"},{page:"registry",label:"Registres cloud"}],
+ team:[{page:"agents",label:"Agents de contrôle"}],
+ management:[{page:"saas",label:"Tableau de bord SaaS"},{page:"organizers",label:"Organisateurs"},{page:"subscriptions",label:"Abonnements"},{page:"sales",label:"Ventes commerciales"}]
+};
+function closeMobileSubmenu(){$("mobileSubmenu").classList.add("hidden");$("mobileSubmenu").innerHTML=""}
+function setupMobileNavigation(){
+ document.querySelectorAll("[data-mobile-group]").forEach(btn=>btn.addEventListener("click",()=>{
+  const group=btn.dataset.mobileGroup;
+  if(state.role==="agent"){showPage("verification");return}
+  const items=mobileGroups[group]||[];
+  document.querySelectorAll(".mobile-dock button").forEach(b=>b.classList.toggle("active",b===btn));
+  if(items.length===1){closeMobileSubmenu();showPage(items[0].page);return}
+  const panel=$("mobileSubmenu");
+  if(!panel.classList.contains("hidden")&&panel.dataset.group===group){closeMobileSubmenu();return}
+  panel.dataset.group=group;
+  panel.innerHTML=items.map(item=>`<button type="button" data-mobile-page="${item.page}">${item.label}</button>`).join("");
+  panel.classList.remove("hidden");
+  panel.querySelectorAll("[data-mobile-page]").forEach(item=>item.addEventListener("click",()=>{closeMobileSubmenu();showPage(item.dataset.mobilePage)}));
+ }));
+ document.addEventListener("click",e=>{if(!e.target.closest("#mobileDock")&&!e.target.closest("#mobileSubmenu"))closeMobileSubmenu()});
+}
+function displayAccountName(user,profile={}){
+ const full=[profile.firstName,profile.lastName].filter(Boolean).join(" ").trim();
+ const name=profile.displayName||profile.fullName||profile.name||profile.username||full||user.displayName||((user.email||"").split("@")[0].replace(/[._-]+/g," ").trim())||"Compte";
+ const initials=name.split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0].toUpperCase()).join("")||"Y7";
+ $("userLabel").textContent=name;$("userAvatar").textContent=initials;
+}
+setupMobileNavigation();
 function firebaseConfigured(){return firebaseConfig.apiKey.startsWith("AIza")&&firebaseConfig.projectId!=="REMPLACER_PAR_VOTRE_PROJECT_ID"&&firebaseConfig.appId!=="REMPLACER_PAR_VOTRE_APP_ID"}
 function initFirebase(){
  if(!firebaseConfigured()){setCloud(false,"Configuration Firebase à effectuer");$("loginScreen").classList.remove("hidden");$("loginMessage").textContent="Le studio est prêt. Il faut d'abord renseigner la configuration Firebase dans le fichier HTML."; $("loginBtn").disabled=true;return}
@@ -551,16 +613,16 @@ async function resolveUserAccess(user){
  try{
   const adminSnap=await getDoc(doc(state.db,"admins",user.uid));
   if(adminSnap.exists()){
-   state.role="admin";state.ownerUid=user.uid;state.agent=null;$("app").classList.remove("hidden");$("userEmail").textContent=user.email||"Administrateur";
-   document.querySelectorAll(".admin-only,.admin-workspace-nav").forEach(el=>el.classList.remove("hidden"));$("navLabel").textContent="Espace de travail";$("appFooter").classList.remove("hidden");
+   state.role="admin";state.ownerUid=user.uid;state.agent=null;$("app").classList.remove("hidden");displayAccountName(user,adminSnap.data()||{});
+   document.querySelectorAll(".admin-only,.admin-workspace-nav").forEach(el=>el.classList.remove("hidden"));document.querySelectorAll("#mobileDock button").forEach(b=>b.style.display="flex");const ticketDock=document.querySelector("#mobileDock [data-mobile-group=tickets]");if(ticketDock)ticketDock.querySelector("span:last-child").textContent="Billetterie";$("navLabel").textContent="Espace de travail";$("appFooter").classList.remove("hidden");
    let verifyNav=document.getElementById("verifyNav");if(verifyNav)verifyNav.remove();
    document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));$("page-dashboard").classList.add("active");showPage("dashboard");setCloud(true,"Connecté au cloud");await refreshData();await loadAgentManagement();return;
   }
   const agentSnap=await getDoc(doc(state.db,"agents",user.uid));
   if(agentSnap.exists()&&agentSnap.data().active===true){
    state.role="agent";state.agent=agentSnap.data();state.ownerUid=state.agent.ownerUid;
-   $("app").classList.remove("hidden");$("userEmail").textContent=user.email||"Agent";
-   document.querySelectorAll(".admin-only,.admin-workspace-nav").forEach(el=>el.classList.add("hidden"));$("navLabel").textContent="Contrôle des accès";$("appFooter").classList.add("hidden");
+   $("app").classList.remove("hidden");displayAccountName(user,state.agent);
+   document.querySelectorAll(".admin-only,.admin-workspace-nav").forEach(el=>el.classList.add("hidden"));document.querySelectorAll("#mobileDock button").forEach((b,i)=>{b.style.display=i===2?"flex":"none";if(i===2){b.querySelector("span:last-child").textContent="Contrôle";b.classList.add("active");}});$("navLabel").textContent="Contrôle des accès";$("appFooter").classList.add("hidden");
    let verifyNav=document.getElementById("verifyNav");if(!verifyNav){verifyNav=document.createElement("button");verifyNav.id="verifyNav";verifyNav.dataset.page="verification";verifyNav.innerHTML="<span class=\"nav-icon\">▣</span>Vérification";document.querySelector(".nav").appendChild(verifyNav);verifyNav.addEventListener("click",()=>showPage("verification"));}
    document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));$("page-verification").classList.add("active");
    document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page==="verification"));
