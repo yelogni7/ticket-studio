@@ -108,7 +108,7 @@ table{width:100%;border-collapse:collapse;font-size:10px;min-width:520px}
 th,td{padding:11px 9px;border-bottom:1px solid #3c2921;text-align:left}
 th{color:#a98f82;font-size:9px;text-transform:uppercase;letter-spacing:.1em}
 td{color:#eee0d7}
-.notice{border:1px solid var(--line);background:var(--soft);padding:11px 12px;border-radius:8px;color:#d9c4b8;font-size:10px;line-height:1.6}
+.notice{border:1px solid var(--line);background:var(--soft);padding:11px 12px;border-radius:8px;color:#d9c4b8;font-size:10px;line-height:1.6}.notice.accepted{border-color:#9ed9b4;background:#eaf8ef;color:#17663a}.notice.warning{border-color:#c58b3b;background:#fff4df;color:#744b13}
 .login-wrap{max-width:420px;margin:8vh auto;padding:0 16px}
 .login-card{background:#1b120f;border:1px solid var(--line);border-radius:16px;padding:25px}
 .login-card h2{margin:8px 0;font-size:24px}
@@ -366,6 +366,13 @@ body{background:#fffaf6;color:#24150f;background-image:radial-gradient(ellipse a
  .mobile-submenu.hidden{display:none}
  body{padding-bottom:env(safe-area-inset-bottom)}
 }
+
+.signup-extra{margin:12px 0 14px;padding-top:12px;border-top:1px solid var(--line)}
+.top-actions .btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.15}
+#agentValidationStats .table-wrap{display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+#agentValidationStats table{min-width:650px;width:100%}
+@media(max-width:680px){.top-actions #logoutBtn{display:inline-flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;min-height:36px;padding:8px 11px}}
+
 </style>
 </head>
 <body>
@@ -380,18 +387,16 @@ body{background:#fffaf6;color:#24150f;background-image:radial-gradient(ellipse a
   <p>Connectez-vous à votre espace ou créez un compte organisateur indépendant.</p>
   <div class="field"><label>Adresse e-mail</label><input id="loginEmail" type="email" autocomplete="username" placeholder="vous@exemple.com"></div>
   <div class="field"><label>Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Votre mot de passe"></div>
+  <div id="organizerSignupFields" class="hidden signup-extra">
+   <div class="field"><label for="signupOrganizationName">Nom de votre structure</label><input id="signupOrganizationName" maxlength="100" placeholder="Nom de l'organisation"></div>
+   <div class="field"><label for="signupDisplayName">Nom du responsable</label><input id="signupDisplayName" maxlength="80" placeholder="Prénom et nom"></div>
+  </div>
+  <div id="agentSignupFields" class="hidden signup-extra">
+   <div class="field"><label for="agentInvitationCode">Code d'invitation de l'organisateur</label><input id="agentInvitationCode" autocomplete="off" maxlength="20" placeholder="Ex. Y7-K8M4-P2Q9" autocapitalize="characters"></div>
+   <p class="muted">Demandez un code d'invitation à l'organisateur qui vous affectera à ses événements.</p>
+  </div>
   <button class="btn" id="loginBtn" style="width:100%">Se connecter</button>
-  <div id="organizerSignupFields" class="hidden" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
-   <div class="field"><label>Nom de votre structure</label><input id="signupOrganizationName" maxlength="100" placeholder="Nom de l'organisation"></div>
-   <div class="field"><label>Nom du responsable</label><input id="signupDisplayName" maxlength="80" placeholder="Prénom et nom"></div>
-   <button class="btn" id="organizerSignupBtn" style="width:100%;margin-top:10px">Créer mon espace organisateur</button>
-  </div>
   <button class="btn secondary" id="showOrganizerSignupBtn" style="width:100%;margin-top:10px">Créer un compte organisateur</button>
-  <div id="agentSignupFields" class="hidden" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
-   <div class="field"><label>Identifiant de l'organisateur</label><input id="agentOwnerUid" autocomplete="off" placeholder="UID communiqué par l'organisateur"></div>
-   <p class="muted">Demandez cet identifiant à l'organisateur qui vous affectera à ses événements.</p>
-   <button class="btn secondary" id="agentSignupBtn" style="width:100%">Créer un compte agent</button>
-  </div>
   <button class="btn secondary" id="showAgentSignupBtn" style="width:100%;margin-top:9px">Créer un compte agent</button>
   <p id="loginMessage" aria-live="polite"></p>
  </div>
@@ -430,6 +435,14 @@ body{background:#fffaf6;color:#24150f;background-image:radial-gradient(ellipse a
 
   <section class="page active" id="page-dashboard">
    <div class="hero"><div><div class="eyebrow">Vue générale</div><h2>La production, <span>en maîtrise.</span></h2><p>Centralisez les modèles de billets, organisez les lots et retrouvez les registres de chaque événement depuis votre espace cloud.</p></div><div class="hero-side">STUDIO DE PRODUCTION<br>ESPACE PRIVÉ Y7</div></div>
+   <section class="panel" id="organizerAccountPanel" style="display:none;margin-bottom:16px">
+    <div class="panel-head"><h3>Mon organisation et mon accès</h3><span id="organizerAccessLabel">Compte organisateur</span></div>
+    <div class="panel-body" style="display:grid;gap:13px">
+     <div id="organizerEntitlementSummary" class="notice">Vérification de vos droits…</div>
+     <div><button type="button" class="btn secondary small" id="refreshOrganizerAccessBtn">Actualiser mon accès</button></div>
+     <div class="notice">Pour ajouter un agent, utilisez la rubrique « Agents de contrôle » et générez un code d’invitation à usage unique. Votre UID Firebase n’a plus à être communiqué.</div>
+    </div>
+   </section>
    <div class="stats">
     <div class="stat"><label>Événements</label><strong id="statEvents">0</strong><small>Enregistrés</small></div>
     <div class="stat"><label>Billets produits</label><strong id="statTickets">0</strong><small>Identifiants sauvegardés</small></div>
@@ -480,7 +493,8 @@ body{background:#fffaf6;color:#24150f;background-image:radial-gradient(ellipse a
       <button class="btn secondary small" id="addCategoryBtn">＋ Ajouter une catégorie</button>
       <div class="field" style="margin-top:14px"><label for="batchNote">Note du lot (facultatif)</label><input id="batchNote" maxlength="120" placeholder="Ex. Série partenaires"></div>
       <div class="notice" style="margin-top:13px">Limite de production par lot : 500 billets. Les identifiants sont sauvegardés après la confirmation de production.</div>
-      <button class="btn" id="generateBtn" style="width:100%;margin-top:14px" disabled>Générer PDF + registre</button>
+      <div class="notice warning" id="productionAccessNotice" style="margin-top:13px">Vérification des droits de production…</div>
+<button class="btn" id="generateBtn" style="width:100%;margin-top:14px" disabled>Générer PDF + registre</button>
       <div class="progress"><span id="progressBar"></span></div><div class="muted" id="productionLog" style="margin-top:9px">En attente de configuration.</div>
      </div></section>
      <section class="panel"><div class="panel-head"><h3>03 · Mise en page PDF</h3><span>Réglages par événement</span></div><div class="panel-body">
@@ -507,18 +521,19 @@ body{background:#fffaf6;color:#24150f;background-image:radial-gradient(ellipse a
   </section>
   <section class="page" id="page-agents">
    <div class="hero"><div><div class="eyebrow">Accès et affectations</div><h2>Agents de <span>contrôle.</span></h2><p>Examinez les demandes, autorisez les agents et limitez leur accès aux événements que vous leur attribuez.</p></div></div>
-   <section class="panel"><div class="panel-head"><h3>Demandes d’accès</h3><span>Comptes en attente</span></div><div class="panel-body"><div id="agentRequestsList" class="stack"><div class="empty">Chargement…</div></div></div></section>
+   <section class="panel"><div class="panel-head"><h3>Inviter un agent</h3><span>Code à usage unique</span></div><div class="panel-body stack"><p class="muted" style="margin-top:0">Générez un code et transmettez-le à votre agent. Il remplacera la communication de votre UID.</p><button type="button" class="btn" id="createAgentInvitationBtn">Générer un code d’invitation</button><div id="agentInvitationList" class="stack"><div class="empty">Aucun code généré.</div></div></div></section>
+   <section class="panel" style="margin-top:15px"><div class="panel-head"><h3>Demandes d’accès</h3><span>Comptes en attente</span></div><div class="panel-body"><div id="agentRequestsList" class="stack"><div class="empty">Chargement…</div></div></div></section>
    <section class="panel" style="margin-top:15px"><div class="panel-head"><h3>Agents autorisés</h3><span>Affectations actuelles</span></div><div class="panel-body"><div id="agentsList" class="stack"><div class="empty">Chargement…</div></div></div></section>
-   <section class="panel" style="margin-top:15px"><div class="panel-head"><h3>Suivi des validations</h3><button type="button" class="btn secondary small" id="refreshAgentStats">Actualiser</button></div><div class="panel-body"><p class="muted" style="margin-top:0">Nombre de billets validés par agent et références des billets acceptés.</p><div id="agentValidationStats" class="stack"><div class="empty">Chargement des validations…</div></div></div></section>
-   <div class="notice" style="margin-top:14px">Les agents créent eux-mêmes leur compte depuis l’écran de connexion. Leur compte reste sans accès tant que vous ne l’avez pas autorisé et affecté à au moins un événement.</div>
+   <section class="panel" style="margin-top:15px"><div class="panel-head"><h3>Suivi des validations</h3><button type="button" class="btn secondary small" id="refreshAgentStats">Actualiser</button></div><div class="panel-body"><p class="muted" style="margin-top:0">Nombre de billets validés par agent et références des billets acceptés.</p><div id="agentValidationStats" class="stack" style="min-width:0;width:100%;overflow:visible"><div class="empty">Chargement des validations…</div></div></div></section>
+   <div class="notice" style="margin-top:14px">Les agents créent leur compte avec un code d’invitation à usage unique. Leur compte reste sans accès tant que vous ne l’avez pas autorisé et affecté à au moins un événement.</div>
   </section>
 
 
   <section class="page" id="page-saas">
    <div class="hero"><div><div class="eyebrow">Administration de la plateforme</div><h2>Pilotage <span>SaaS.</span></h2><p>Vue centrale de l’activité de Yelogni7 Ticket Studio : organisateurs, abonnements, ventes et exploitation.</p></div><span class="status-pill">Console centrale</span></div>
-   <div class="saas-banner"><div><h3>Bienvenue dans la console Yelogni7</h3><p>Cette interface pose les fondations du pilotage multi-organisateurs. Les indicateurs seront alimentés après la mise en place du modèle de données SaaS et des règles d’accès dédiées.</p></div><span class="status-pill">Phase de structuration</span></div>
+   <div class="saas-banner"><div><h3>Bienvenue dans la console Yelogni7</h3><p>La gestion des comptes organisateurs, des droits commerciaux et des paiements confirmés est connectée. Les indicateurs globaux et la gestion des ventes de billets seront enrichis dans les prochaines étapes.</p></div><span class="status-pill">Gestion des accès active</span></div>
    <div class="saas-grid"><div class="saas-tile"><span class="tile-kicker">Comptes organisateurs</span><strong>—</strong><p>Comptes indépendants à provisionner.</p></div><div class="saas-tile"><span class="tile-kicker">Abonnements actifs</span><strong>—</strong><p>Suivi des formules et échéances.</p></div><div class="saas-tile"><span class="tile-kicker">Chiffre d’affaires</span><strong>—</strong><p>Encaissements à consolider.</p></div></div>
-   <section class="panel"><div class="panel-head"><h3>État de préparation SaaS</h3><span>Architecture</span></div><div class="panel-body"><div class="saas-empty">Les écrans sont préparés, mais les données commerciales et multi-clients ne sont pas encore connectées. La séparation des organisateurs devra être mise en œuvre dans Firestore et dans ses règles de sécurité avant toute ouverture à des clients externes.</div></div></section>
+   <section class="panel"><div class="panel-head"><h3>État des fondations SaaS</h3><span>Architecture active</span></div><div class="panel-body"><div class="saas-empty">Les espaces organisateurs sont isolés par propriétaire dans Firestore. Les droits de production sont contrôlés côté base de données ; les paiements confirmés alimentent un journal et activent soit un abonnement annuel de 12 mois, soit un droit ponctuel par événement. Les passerelles de paiement en ligne et les indicateurs commerciaux globaux restent à développer.</div></div></section>
   </section>
   <section class="page" id="page-organizers">
    <div class="hero"><div><div class="eyebrow">Gestion des comptes clients</div><h2>Organisateurs <span>indépendants.</span></h2><p>Centralisez les comptes des structures qui utiliseront Ticket Studio avec leurs propres événements, équipes et registres.</p></div></div>
@@ -527,7 +542,21 @@ body{background:#fffaf6;color:#24150f;background-image:radial-gradient(ellipse a
   <section class="page" id="page-subscriptions">
    <div class="hero"><div><div class="eyebrow">Offres et facturation</div><h2>Abonnements <span>& paiements.</span></h2><p>Préparez les formules commerciales, les périodes d’accès et le suivi des règlements des organisateurs.</p></div></div>
    <div class="saas-grid"><div class="saas-tile"><span class="tile-kicker">Formules</span><strong>À définir</strong><p>Gratuit, Essentiel, Pro ou offres personnalisées.</p></div><div class="saas-tile"><span class="tile-kicker">Activation</span><strong>Manuelle</strong><p>Un contrôle manuel peut être utilisé au démarrage.</p></div><div class="saas-tile"><span class="tile-kicker">Paiement en ligne</span><strong>Non connecté</strong><p>Aucune passerelle de paiement n’est activée dans cette version.</p></div></div>
-   <section class="panel"><div class="panel-head"><h3>Suivi des abonnements</h3><span>À connecter</span></div><div class="panel-body"><div class="saas-empty">Aucun abonnement n’est enregistré. Ne saisissez pas de données bancaires ici : les paiements devront passer par une passerelle sécurisée et une vérification côté serveur.</div></div></section>
+   <section class="panel"><div class="panel-head"><h3>Activer un droit après paiement</h3><span>Gestion administrateur</span></div><div class="panel-body">
+     <div class="notice warning" style="margin-bottom:14px">Activation manuelle au démarrage : encaisse le règlement par le moyen convenu, vérifie sa réception, puis enregistre-le ici. Cette version ne déclenche pas encore de paiement en ligne automatique. Ne saisis jamais de numéro de carte ni de code secret.</div>
+     <div class="field"><label for="billingOrganizer">Organisateur</label><select id="billingOrganizer"><option value="">Sélectionner un organisateur…</option></select></div>
+     <div class="field" style="margin-top:12px"><label for="billingType">Droit acheté</label><select id="billingType"><option value="annual">Abonnement annuel — 12 mois</option><option value="event">Accès ponctuel — un événement, sans échéance</option></select></div>
+     <div class="field hidden" id="billingEventWrap" style="margin-top:12px"><label for="billingEvent">Événement concerné</label><select id="billingEvent"><option value="">Sélectionner un événement…</option></select></div>
+     <div class="form-grid" style="margin-top:12px">
+      <div class="field"><label for="billingAmount">Montant reçu (FCFA)</label><input id="billingAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="Ex. 25000"></div>
+      <div class="field"><label for="billingMethod">Moyen de paiement</label><select id="billingMethod"><option value="">Sélectionner…</option><option value="mtn_momo">MTN Mobile Money</option><option value="moov_money">Moov Money</option><option value="bank_transfer">Virement bancaire</option><option value="cash">Espèces</option><option value="other">Autre</option></select></div>
+      <div class="field full"><label for="billingReference">Référence ou observation (facultatif)</label><input id="billingReference" maxlength="120" placeholder="Référence de transaction ou note de reçu"></div>
+     </div>
+     <button class="btn" id="activateBillingBtn" style="margin-top:14px" disabled>Enregistrer le paiement et activer le droit</button>
+     <div class="muted" id="billingMessage" style="margin-top:10px">Sélectionne un organisateur pour commencer.</div>
+    </div></section>
+    <section class="panel" style="margin-top:16px"><div class="panel-head"><h3>État des droits d’accès</h3><span>Contrôle de la plateforme</span></div><div class="panel-body"><div id="billingOverview"><div class="empty">Chargement…</div></div></div></section>
+    <section class="panel" style="margin-top:16px"><div class="panel-head"><h3>Journal des paiements confirmés</h3><span>100 derniers enregistrements</span></div><div class="panel-body"><div id="subscriptionPaymentLog"><div class="empty">Chargement…</div></div></div></section>
   </section>
   <section class="page" id="page-sales">
    <div class="hero"><div><div class="eyebrow">Activité commerciale</div><h2>Gestion des <span>ventes.</span></h2><p>Un espace destiné au suivi des billets vendus, des paiements reçus et des performances par événement.</p></div></div>
@@ -557,7 +586,7 @@ body{background:#fffaf6;color:#24150f;background-image:radial-gradient(ellipse a
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-import { getFirestore, collection, doc, addDoc, setDoc, getDoc, getDocs, query, where, serverTimestamp, writeBatch, limit, runTransaction, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+import { getFirestore, collection, doc, addDoc, setDoc, getDoc, getDocs, query, where, serverTimestamp, writeBatch, limit, orderBy, runTransaction, updateDoc, arrayUnion, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 /* Configuration Firebase — Yelogni7 Ticket Studio */
 const firebaseConfig = {
@@ -571,29 +600,46 @@ const firebaseConfig = {
 };
 
 const $ = id => document.getElementById(id);
-const state = {app:null,auth:null,db:null,user:null,role:null,agent:null,organizer:null,ownerUid:null,events:[],batches:[],activeEvent:null,modelUrl:"",modelFile:null,rect:{x:.82,y:.34,w:.14,h:.28},dragging:false,startX:0,startY:0,scanner:null,torchOn: false};
+const state = {app:null,auth:null,db:null,user:null,role:null,agent:null,organizer:null,entitlement:null,ownerUid:null,events:[],batches:[],activeEvent:null,modelUrl:"",modelFile:null,rect:{x:.82,y:.34,w:.14,h:.28},dragging:false,startX:0,startY:0,scanner:null,torchOn: false};
 const defaultCategories = [{name:"Standard",price:"",quantity:100}];
 let toastTimer;
+function formatCfa(value){return `${Number(value||0).toLocaleString("fr-FR")} FCFA`}
+function paymentMethodLabel(value){return ({mtn_momo:"MTN Mobile Money",moov_money:"Moov Money",bank_transfer:"Virement bancaire",cash:"Espèces",other:"Autre"})[value]||value||"—"}
+function renderOrganizerAccountPanel(){
+ const panel=$("organizerAccountPanel");if(!panel)return;
+ const visible=state.role==="organizer"&&!!state.user;panel.style.display=visible?"block":"none";if(!visible)return;
+ const e=state.entitlement||{},expiry=e.annualExpiresAt?.toDate?.()||null;
+ const annual=e.annualActive===true&&expiry instanceof Date&&expiry.getTime()>Date.now();
+ const paidIds=Array.isArray(e.paidEventIds)?e.paidEventIds:[];
+ const paidNames=paidIds.map(id=>state.events.find(ev=>ev.id===id)?.name||id);
+ const box=$("organizerEntitlementSummary");
+ if(annual){box.className="notice accepted";box.textContent=`Abonnement annuel actif jusqu’au ${expiry.toLocaleDateString("fr-FR")}. La production est autorisée pour tous vos événements.`;$("organizerAccessLabel").textContent="Abonnement actif";}
+ else if(paidIds.length){box.className="notice";box.textContent=`Droit ponctuel actif sans échéance pour ${paidIds.length} événement(s) : ${paidNames.join(", ")}. Les autres événements restent verrouillés.`;$("organizerAccessLabel").textContent="Accès ponctuel";}
+ else{box.className="notice warning";box.textContent="Aucun droit de production actif. Vous pouvez préparer votre espace et vos événements, mais vous devez régler un abonnement annuel ou un accès ponctuel avant de produire des billets.";$("organizerAccessLabel").textContent="En attente de paiement";}
+}
+
+$("refreshOrganizerAccessBtn")?.addEventListener("click",async()=>{const btn=$("refreshOrganizerAccessBtn");btn.disabled=true;try{await refreshEntitlement();toast("Statut de votre accès actualisé.")}catch(e){toast("Vérification impossible : "+friendlyError(e))}finally{btn.disabled=false}});
 
 function toast(message){const t=$("toast");t.textContent=message;t.classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add("hidden"),3800)}
 function setCloud(ok,label){$("cloudDot").className="dot "+(ok?"ok":"bad");$("cloudLabel").textContent=label}
 function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function dateLabel(v){if(!v)return "Date non définie";const d=new Date(v+"T00:00:00");return d.toLocaleDateString("fr-FR",{day:"2-digit",month:"short",year:"numeric"})}
-function showPage(name){if(state.role==="agent"&&name!=="verification")name="verification";if(state.role==="organizer"&&["saas","organizers","subscriptions","sales"].includes(name))name="dashboard";document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));const group=state.role==="agent"?"tickets":name==="dashboard"?"home":name==="events"?"events":["studio","registry"].includes(name)?"tickets":name==="agents"||name==="verification"?"team":"management";document.querySelectorAll("#mobileDock button").forEach(b=>b.classList.toggle("active",b.dataset.mobileGroup===group));const titles={dashboard:"Vue d’ensemble",events:"Gestion des événements",studio:"Production de billets",registry:"Registres cloud",agents:"Agents de contrôle",saas:"Tableau de bord SaaS",organizers:"Organisateurs",subscriptions:"Abonnements et paiements",sales:"Gestion commerciale des ventes",verification:"Vérification des billets"};$("pageHeading").textContent=titles[name]||"Ticket Studio"}
+function showPage(name){if(state.role==="agent"&&name!=="verification")name="verification";if(state.role==="organizer"&&["saas","organizers","subscriptions","sales"].includes(name))name="dashboard";document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));const group=state.role==="agent"?"tickets":name==="dashboard"?"home":name==="events"?"events":name==="studio"?"tickets":name==="registry"?"registry":name==="agents"||name==="verification"?"team":"management";document.querySelectorAll("#mobileDock button").forEach(b=>b.classList.toggle("active",b.dataset.mobileGroup===group));const titles={dashboard:"Vue d’ensemble",events:"Gestion des événements",studio:"Production de billets",registry:"Registres cloud",agents:"Agents de contrôle",saas:"Tableau de bord SaaS",organizers:"Organisateurs",subscriptions:"Abonnements et paiements",sales:"Gestion commerciale des ventes",verification:"Vérification des billets"};$("pageHeading").textContent=titles[name]||"Ticket Studio"}
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.goto)));
 const mobileGroups={
  home:[{page:"dashboard",label:"Vue d’ensemble"}],
  events:[{page:"events",label:"Gestion des événements"}],
- tickets:[{page:"studio",label:"Production de billets"},{page:"registry",label:"Registres cloud"}],
+ tickets:[{page:"studio",label:"Production de billets"}],
  team:[{page:"agents",label:"Agents de contrôle"}],
+ registry:[{page:"registry",label:"Registre de production"}],
  management:[{page:"saas",label:"Tableau de bord SaaS"},{page:"organizers",label:"Organisateurs"},{page:"subscriptions",label:"Abonnements"},{page:"sales",label:"Ventes commerciales"}]
 };
 function closeMobileSubmenu(){$("mobileSubmenu").classList.add("hidden");$("mobileSubmenu").innerHTML=""}
 function setupMobileNavigation(){
  document.querySelectorAll("[data-mobile-group]").forEach(btn=>btn.addEventListener("click",()=>{
   const group=btn.dataset.mobileGroup;
-  if(state.role==="agent"){showPage("verification");return}
+  if(state.role==="agent"){showPage("verification");prepareTicketAudio();startScanner();return}
   const items=mobileGroups[group]||[];
   document.querySelectorAll(".mobile-dock button").forEach(b=>b.classList.toggle("active",b===btn));
   if(items.length===1){closeMobileSubmenu();showPage(items[0].page);return}
@@ -617,7 +663,7 @@ function firebaseConfigured(){return firebaseConfig.apiKey.startsWith("AIza")&&f
 function initFirebase(){
  if(!firebaseConfigured()){setCloud(false,"Configuration Firebase à effectuer");$("loginScreen").classList.remove("hidden");$("loginMessage").textContent="Le studio est prêt. Il faut d'abord renseigner la configuration Firebase dans le fichier HTML."; $("loginBtn").disabled=true;return}
  try{state.app=initializeApp(firebaseConfig);state.auth=getAuth(state.app);state.db=getFirestore(state.app);
- onAuthStateChanged(state.auth,async user=>{state.user=user;if(user)await resolveUserAccess(user);else{stopScanner();$("app").classList.add("hidden");$("accessScreen").classList.add("hidden");$("loginScreen").classList.remove("hidden");setCloud(false,"Non connecté")}})
+ onAuthStateChanged(state.auth,async user=>{state.user=user;if(user)await resolveUserAccess(user);else{state.entitlement=null;stopScanner();$("app").classList.add("hidden");$("accessScreen").classList.add("hidden");$("loginScreen").classList.remove("hidden");setCloud(false,"Non connecté")}})
  }catch(e){setCloud(false,"Erreur de configuration");$("loginScreen").classList.remove("hidden");$("loginMessage").textContent=e.message}
 }
 async function resolveUserAccess(user){
@@ -625,17 +671,17 @@ async function resolveUserAccess(user){
  try{
   const adminSnap=await getDoc(doc(state.db,"admins",user.uid));
   if(adminSnap.exists()){
-   state.role="admin";state.ownerUid=user.uid;state.agent=null;state.organizer=null;showWorkspace(user,adminSnap.data()||{},true);await refreshData();await loadAgentManagement();await loadOrganizerDirectory();return;
+   state.role="admin";state.ownerUid=user.uid;state.agent=null;state.organizer=null;showWorkspace(user,adminSnap.data()||{},true);state.entitlement=null;await refreshData();await loadAgentManagement();await loadOrganizerDirectory();await loadSubscriptionManagement();return;
   }
   const organizerSnap=await getDoc(doc(state.db,"organizers",user.uid));
   if(organizerSnap.exists()&&organizerSnap.data().active===true){
-   state.role="organizer";state.ownerUid=user.uid;state.organizer=organizerSnap.data();state.agent=null;showWorkspace(user,state.organizer,false);await refreshData();await loadAgentManagement();return;
+   state.role="organizer";state.ownerUid=user.uid;state.organizer=organizerSnap.data();state.agent=null;await refreshEntitlement();showWorkspace(user,state.organizer,false);await refreshData();await loadAgentManagement();return;
   }
   const agentSnap=await getDoc(doc(state.db,"agents",user.uid));
   if(agentSnap.exists()&&agentSnap.data().active===true){
-   state.role="agent";state.agent=agentSnap.data();state.ownerUid=state.agent.ownerUid;
+   state.role="agent";state.agent=agentSnap.data();state.ownerUid=state.agent.ownerUid;state.entitlement=null;
    $("app").classList.remove("hidden");displayAccountName(user,state.agent);
-   document.querySelectorAll(".admin-only,.admin-workspace-nav,.organizer-workspace-nav").forEach(el=>el.classList.add("hidden"));document.querySelectorAll("#mobileDock button").forEach((b,i)=>{b.style.display=i===2?"flex":"none";if(i===2){b.querySelector("span:last-child").textContent="Contrôle";b.classList.add("active");}});$("navLabel").textContent="Contrôle des accès";$("appFooter").classList.add("hidden");
+   document.querySelectorAll(".admin-only,.admin-workspace-nav,.organizer-workspace-nav").forEach(el=>el.classList.add("hidden"));document.querySelectorAll("#mobileDock button").forEach((b,i)=>{b.style.display=i===2?"flex":"none";if(i===2){b.querySelector("span:last-child").textContent="Contrôle";b.classList.add("active");b.setAttribute("aria-label","Ouvrir le scanner de billets");}});$("navLabel").textContent="Contrôle des accès";$("appFooter").classList.add("hidden");
    let verifyNav=document.getElementById("verifyNav");if(!verifyNav){verifyNav=document.createElement("button");verifyNav.id="verifyNav";verifyNav.dataset.page="verification";verifyNav.innerHTML="<span class=\"nav-icon\">▣</span>Vérification";document.querySelector(".nav").appendChild(verifyNav);verifyNav.addEventListener("click",()=>showPage("verification"));}
    document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));$("page-verification").classList.add("active");document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page==="verification"));$("pageHeading").textContent="Vérification des billets";setCloud(true,"Agent autorisé");await loadAgentEvents();return;
   }
@@ -651,23 +697,138 @@ function showWorkspace(user,profile,isPlatformAdmin){
  document.querySelectorAll(".admin-only").forEach(el=>el.classList.toggle("hidden",!isPlatformAdmin));
  document.querySelectorAll("#mobileDock button").forEach(b=>b.style.display="flex");
  const ticketDock=document.querySelector("#mobileDock [data-mobile-group=tickets]");if(ticketDock)ticketDock.querySelector("span:last-child").textContent="Billetterie";
- const managementDock=document.querySelector('#mobileDock [data-mobile-group="management"]');if(managementDock)managementDock.style.display=isPlatformAdmin?"flex":"none";
+ const managementDock=document.querySelector('#mobileDock [data-mobile-group="management"]');if(managementDock){managementDock.style.display="flex";managementDock.dataset.mobileGroup=isPlatformAdmin?"management":"registry";managementDock.querySelector("span:last-child").textContent=isPlatformAdmin?"Pilotage":"Registre";managementDock.querySelector(".dock-icon").textContent=isPlatformAdmin?"◫":"▤";}
  $("navLabel").textContent=isPlatformAdmin?"Administration de la plateforme":"Espace organisateur";$("appFooter").classList.remove("hidden");
  let verifyNav=document.getElementById("verifyNav");if(verifyNav)verifyNav.remove();
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
  const initial=isPlatformAdmin?"dashboard":"dashboard";$("page-"+initial).classList.add("active");showPage(initial);setCloud(true,isPlatformAdmin?"Administrateur connecté":"Espace organisateur connecté");
 }
-$("loginBtn").addEventListener("click",async()=>{const email=$("loginEmail").value.trim(),password=$("loginPassword").value;$("loginMessage").textContent="Connexion…";try{await signInWithEmailAndPassword(state.auth,email,password)}catch(e){$("loginMessage").textContent="Connexion impossible : "+friendlyError(e)}});
-$("showOrganizerSignupBtn").addEventListener("click",()=>{$("organizerSignupFields").classList.toggle("hidden");$("agentSignupFields").classList.add("hidden")});
-$("showAgentSignupBtn").addEventListener("click",()=>{$("agentSignupFields").classList.toggle("hidden");$("organizerSignupFields").classList.add("hidden")});
-$("organizerSignupBtn").addEventListener("click",async()=>{
- const email=$("loginEmail").value.trim(),password=$("loginPassword").value,organizationName=$("signupOrganizationName").value.trim(),displayName=$("signupDisplayName").value.trim();
- if(!email||password.length<6||!organizationName||!displayName){$("loginMessage").textContent="Renseignez l'e-mail, un mot de passe d'au moins 6 caractères, le nom de la structure et celui du responsable.";return}
- const btn=$("organizerSignupBtn");btn.disabled=true;$("loginMessage").textContent="Création de votre espace organisateur…";
- try{const cred=await createUserWithEmailAndPassword(state.auth,email,password);await setDoc(doc(state.db,"organizers",cred.user.uid),{uid:cred.user.uid,email:cred.user.email||email,organizationName,displayName,ownerUid:cred.user.uid,active:true,accountType:"organizer",subscriptionStatus:"trial",createdAt:serverTimestamp(),updatedAt:serverTimestamp()});await resolveUserAccess(cred.user)}catch(e){$("loginMessage").textContent="Création impossible : "+friendlyError(e);if(state.auth.currentUser)await signOut(state.auth)}finally{btn.disabled=false}
+let loginMode="login";
+function setLoginMode(mode){loginMode=mode;$("organizerSignupFields").classList.toggle("hidden",mode!=="organizer");$("agentSignupFields").classList.toggle("hidden",mode!=="agent");$("loginBtn").textContent=mode==="organizer"?"Créer mon espace":mode==="agent"?"Devenir Agent":"Se connecter";$("loginMessage").textContent="";}
+$("showOrganizerSignupBtn").addEventListener("click",()=>setLoginMode(loginMode==="organizer"?"login":"organizer"));
+$("showAgentSignupBtn").addEventListener("click",()=>setLoginMode(loginMode==="agent"?"login":"agent"));
+$("loginBtn").addEventListener("click",async()=>{
+ const email=$("loginEmail").value.trim(),password=$("loginPassword").value,btn=$("loginBtn");
+ if(loginMode==="login"){$("loginMessage").textContent="Connexion…";try{await signInWithEmailAndPassword(state.auth,email,password)}catch(e){$("loginMessage").textContent="Connexion impossible : "+friendlyError(e)}return}
+ if(!email||password.length<6){$("loginMessage").textContent="Renseignez une adresse e-mail et un mot de passe d'au moins 6 caractères.";return}
+ btn.disabled=true;
+ try{
+  if(loginMode==="organizer"){
+   const organizationName=$("signupOrganizationName").value.trim(),displayName=$("signupDisplayName").value.trim();
+   if(!organizationName||!displayName){$("loginMessage").textContent="Renseignez le nom de votre structure et celui du responsable.";return}
+   $("loginMessage").textContent="Création de votre espace organisateur…";
+   const cred=await createUserWithEmailAndPassword(state.auth,email,password);
+   await setDoc(doc(state.db,"organizers",cred.user.uid),{uid:cred.user.uid,email:cred.user.email||email,organizationName,displayName,ownerUid:cred.user.uid,active:true,accountType:"organizer",subscriptionStatus:"unpaid",createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+   await resolveUserAccess(cred.user);
+  }else{
+   const code=$("agentInvitationCode").value.trim().toUpperCase().replace(/\s+/g,"");
+   if(!code){$("loginMessage").textContent="Saisissez le code d'invitation fourni par votre organisateur.";return}
+   $("loginMessage").textContent="Vérification du code d'invitation…";
+   const inviteRef=doc(state.db,"agentInvitations",code),inviteSnap=await getDoc(inviteRef);
+   if(!inviteSnap.exists())throw new Error("Code d'invitation introuvable.");
+   const invite=inviteSnap.data();
+   if(invite.used===true||invite.revoked===true||(invite.expiresAt?.toDate?.()||new Date(0)).getTime()<=Date.now())throw new Error("Ce code est déjà utilisé, révoqué ou expiré.");
+   const cred=await createUserWithEmailAndPassword(state.auth,email,password);
+   const batch=writeBatch(state.db);
+   batch.set(doc(state.db,"agentRequests",cred.user.uid),{uid:cred.user.uid,email:cred.user.email||email,ownerUid:invite.ownerUid,invitationCode:code,status:"pending",createdAt:serverTimestamp()});
+   batch.update(inviteRef,{used:true,usedBy:cred.user.uid,usedAt:serverTimestamp()});
+   await batch.commit();
+   await resolveUserAccess(cred.user);
+  }
+ }catch(e){$("loginMessage").textContent="Création impossible : "+friendlyError(e);if(state.auth.currentUser)await signOut(state.auth)}finally{btn.disabled=false}
 });
-$("agentSignupBtn").addEventListener("click",async()=>{const email=$("loginEmail").value.trim(),password=$("loginPassword").value,ownerUid=$("agentOwnerUid").value.trim();if(!email||password.length<6||!ownerUid){$("loginMessage").textContent="Saisissez l'e-mail, un mot de passe d'au moins 6 caractères et l'identifiant de l'organisateur.";return}$("loginMessage").textContent="Création du compte et transmission de la demande…";try{const cred=await createUserWithEmailAndPassword(state.auth,email,password);await setDoc(doc(state.db,"agentRequests",cred.user.uid),{uid:cred.user.uid,email:cred.user.email||email,ownerUid,status:"pending",createdAt:serverTimestamp()});await resolveUserAccess(cred.user)}catch(e){$("loginMessage").textContent="Création impossible : "+friendlyError(e);if(state.auth.currentUser)await signOut(state.auth)}});
 $("logoutBtn").addEventListener("click",()=>signOut(state.auth));$("accessLogoutBtn").addEventListener("click",()=>signOut(state.auth));
+function entitlementIsValidForEvent(entitlement,eventId){
+ if(state.role==="admin")return true;
+ if(!entitlement||!eventId)return false;
+ const expiry=entitlement.annualExpiresAt?.toDate?.()||null;
+ const annual=entitlement.annualActive===true&&expiry instanceof Date&&expiry.getTime()>Date.now();
+ const eventAccess=Array.isArray(entitlement.paidEventIds)&&entitlement.paidEventIds.includes(eventId);
+ return annual||eventAccess;
+}
+async function refreshEntitlement(){
+ if(state.role!=="organizer"||!state.user){state.entitlement=null;renderOrganizerAccountPanel();return null}
+ const snap=await getDoc(doc(state.db,"entitlements",state.user.uid));
+ state.entitlement=snap.exists()?snap.data():null;
+ syncProductionAccessUI();renderOrganizerAccountPanel();
+ return state.entitlement;
+}
+function syncProductionAccessUI(){
+ const button=$("generateBtn"),notice=$("productionAccessNotice");if(!button)return;
+ const hasModel=!!(state.modelUrl||state.modelFile);
+ const allowed=!!state.activeEvent&&entitlementIsValidForEvent(state.entitlement,state.activeEvent.id);
+ button.disabled=!(hasModel&&allowed);
+ if(notice){
+  if(state.role==="admin"){notice.textContent="Accès administrateur : production autorisée.";notice.className="notice"}
+  else if(!state.activeEvent){notice.textContent="Sélectionnez un événement pour vérifier vos droits de production.";notice.className="notice"}
+  else if(allowed){const expiry=state.entitlement?.annualExpiresAt?.toDate?.();notice.textContent=expiry&&state.entitlement?.annualActive&&expiry.getTime()>Date.now()?`Abonnement annuel actif jusqu’au ${expiry.toLocaleDateString("fr-FR")}. Production autorisée.`:"Droit ponctuel activé pour cet événement. Production autorisée.";notice.className="notice accepted"}
+  else{notice.textContent="Production verrouillée : aucun abonnement annuel valide ni droit payé pour cet événement. Le règlement doit être confirmé par Yelogni7.";notice.className="notice warning"}
+ }
+}
+async function loadSubscriptionManagement(){
+ if(state.role!=="admin")return;
+ const orgSelect=$("billingOrganizer"),overview=$("billingOverview");if(!orgSelect||!overview)return;
+ try{
+  const [orgSnap,entSnap,paymentSnap]=await Promise.all([
+   getDocs(collection(state.db,"organizers")),
+   getDocs(collection(state.db,"entitlements")),
+   getDocs(query(collection(state.db,"subscriptionPayments"),orderBy("createdAt","desc"),limit(100)))
+  ]);
+  const orgs=orgSnap.docs.map(d=>({id:d.id,...d.data()}));
+  const current=orgSelect.value;
+  orgSelect.innerHTML='<option value="">Sélectionner un organisateur…</option>'+orgs.map(o=>`<option value="${escapeHtml(o.id)}">${escapeHtml(o.organizationName||o.email||o.id)}${o.active?'':' · suspendu'}</option>`).join("");
+  if(orgs.some(o=>o.id===current))orgSelect.value=current;
+  const entMap=new Map(entSnap.docs.map(d=>[d.id,d.data()]));
+  overview.innerHTML=orgs.length?`<div class="table-wrap"><table><thead><tr><th>Organisateur</th><th>Abonnement annuel</th><th>Échéance</th><th>Événements payés</th><th>Compte</th></tr></thead><tbody>${orgs.map(o=>{const e=entMap.get(o.id)||{};const exp=e.annualExpiresAt?.toDate?.();const active=e.annualActive===true&&exp&&exp.getTime()>Date.now();return `<tr><td>${escapeHtml(o.organizationName||o.email||o.id)}</td><td>${active?'<span class="tag">Actif</span>':'Inactif'}</td><td>${exp?exp.toLocaleDateString("fr-FR"):"—"}</td><td>${Array.isArray(e.paidEventIds)?e.paidEventIds.length:0}</td><td>${o.active?'Actif':'Suspendu'}</td></tr>`}).join("")}</tbody></table></div>`:'<div class="empty">Aucun organisateur inscrit.</div>';
+  const byId=new Map(orgs.map(o=>[o.id,o]));
+  const payments=paymentSnap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
+  const log=$("subscriptionPaymentLog");
+  log.innerHTML=payments.length?`<div class="table-wrap"><table><thead><tr><th>Date</th><th>Organisateur</th><th>Droit acheté</th><th>Montant</th><th>Moyen</th><th>Référence</th></tr></thead><tbody>${payments.map(p=>{const d=p.createdAt?.toDate?.();const org=byId.get(p.organizerUid);const access=p.accessType==="annual"?"Abonnement annuel":`Événement : ${p.eventName||p.eventId||"—"}`;return `<tr><td>${d?d.toLocaleString("fr-FR"):"—"}</td><td>${escapeHtml(org?.organizationName||p.organizerName||p.organizerUid||"—")}</td><td>${escapeHtml(access)}</td><td>${formatCfa(p.amountCfa)}</td><td>${escapeHtml(paymentMethodLabel(p.method))}</td><td>${escapeHtml(p.reference||"—")}</td></tr>`}).join("")}</tbody></table></div>`:'<div class="empty">Aucun paiement enregistré.</div>';
+ }catch(e){overview.textContent="Impossible de charger les droits : "+friendlyError(e);const log=$("subscriptionPaymentLog");if(log)log.textContent="Impossible de charger le journal des paiements : "+friendlyError(e)}
+}
+$("billingType")?.addEventListener("change",()=>{$("billingEventWrap").classList.toggle("hidden",$("billingType").value!=="event");$("billingEvent").innerHTML='<option value="">Sélectionner un événement…</option>';});
+$("billingOrganizer")?.addEventListener("change",async()=>{
+ const uid=$("billingOrganizer").value,select=$("billingEvent"),msg=$("billingMessage");select.innerHTML='<option value="">Chargement…</option>';$("activateBillingBtn").disabled=!uid;
+ if(!uid){select.innerHTML='<option value="">Sélectionner un événement…</option>';msg.textContent="Sélectionne un organisateur pour commencer.";return}
+ try{const snap=await getDocs(query(collection(state.db,"events"),where("ownerUid","==",uid)));select.innerHTML='<option value="">Sélectionner un événement…</option>'+snap.docs.map(d=>`<option value="${escapeHtml(d.id)}">${escapeHtml(d.data().name||d.id)}</option>`).join("");msg.textContent="Enregistre uniquement un règlement effectivement reçu."}catch(e){select.innerHTML='<option value="">Événements indisponibles</option>';msg.textContent=friendlyError(e)}
+});
+$("activateBillingBtn")?.addEventListener("click",async()=>{
+ const uid=$("billingOrganizer").value,type=$("billingType").value,eventId=$("billingEvent").value,amount=Number($("billingAmount").value),method=$("billingMethod").value,reference=$("billingReference").value.trim(),btn=$("activateBillingBtn");
+ if(state.role!=="admin"||!uid){toast("Sélectionne un organisateur.");return}
+ if(!Number.isSafeInteger(amount)||amount<=0){toast("Saisis un montant reçu valide en FCFA.");$("billingAmount").focus();return}
+ if(!method){toast("Sélectionne le moyen de paiement.");$("billingMethod").focus();return}
+ if(type==="event"&&!eventId){toast("Sélectionne l’événement payé.");return}
+ btn.disabled=true;$("billingMessage").textContent="Vérification du compte et enregistrement sécurisé du paiement…";
+ try{
+  const orgRef=doc(state.db,"organizers",uid),orgSnap=await getDoc(orgRef);
+  if(!orgSnap.exists()||orgSnap.data().active!==true)throw new Error("Cet organisateur n’existe pas ou son compte est suspendu.");
+  let eventName="";
+  if(type==="event"){
+   const ev=await getDoc(doc(state.db,"events",eventId));
+   if(!ev.exists()||ev.data().ownerUid!==uid)throw new Error("Cet événement n’appartient pas à l’organisateur sélectionné.");
+   eventName=ev.data().name||eventId;
+  }
+  const entitlementRef=doc(state.db,"entitlements",uid),oldSnap=await getDoc(entitlementRef),old=oldSnap.exists()?oldSnap.data():{};
+  const existingEventIds=Array.isArray(old.paidEventIds)?old.paidEventIds:[];
+  if(type==="event"&&existingEventIds.includes(eventId))throw new Error("Un droit de production est déjà actif pour cet événement.");
+  const paymentRef=doc(collection(state.db,"subscriptionPayments"));
+  const now=new Date();
+  const entitlement={ownerUid:uid,annualActive:old.annualActive===true,annualStartedAt:old.annualStartedAt||null,annualExpiresAt:old.annualExpiresAt||null,annualPaymentId:old.annualPaymentId||null,paidEventIds:existingEventIds,lastPaymentId:paymentRef.id,updatedAt:serverTimestamp(),updatedBy:state.user.uid};
+  if(type==="annual"){
+   const previousExpiry=old.annualExpiresAt?.toDate?.()||null;
+   const startAt=old.annualActive===true&&previousExpiry instanceof Date&&previousExpiry.getTime()>now.getTime()?previousExpiry:now;
+   const expiry=new Date(startAt);expiry.setFullYear(expiry.getFullYear()+1);
+   entitlement.annualActive=true;entitlement.annualStartedAt=Timestamp.fromDate(startAt);entitlement.annualExpiresAt=Timestamp.fromDate(expiry);entitlement.annualPaymentId=paymentRef.id;
+  }else{
+   entitlement.paidEventIds=[...new Set([...existingEventIds,eventId])];
+  }
+  const payment={organizerUid:uid,organizerName:orgSnap.data().organizationName||orgSnap.data().email||uid,accessType:type,amountCfa:amount,method,reference,status:"confirmed",recordedBy:state.user.uid,createdAt:serverTimestamp()};
+  if(type==="event"){payment.eventId=eventId;payment.eventName=eventName;}
+  const batch=writeBatch(state.db);batch.set(paymentRef,payment);batch.set(entitlementRef,entitlement,{merge:true});await batch.commit();
+  $("billingMessage").textContent=type==="annual"?`Paiement enregistré. Abonnement annuel activé jusqu’au ${entitlement.annualExpiresAt.toDate().toLocaleDateString("fr-FR")}.`:`Paiement enregistré. Production autorisée pour « ${eventName} ».`;
+  $("billingAmount").value="";$("billingMethod").value="";$("billingReference").value="";toast("Paiement enregistré et droit de production activé.");await loadSubscriptionManagement();
+ }catch(e){$("billingMessage").textContent="Enregistrement impossible : "+friendlyError(e);toast("Activation impossible : "+friendlyError(e))}finally{btn.disabled=!$("billingOrganizer").value}
+});
 async function loadOrganizerDirectory(){if(state.role!=="admin")return;const box=$("organizerDirectory");if(!box)return;try{const snap=await getDocs(collection(state.db,"organizers"));const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));box.innerHTML=rows.length?`<div class="table-wrap"><table><thead><tr><th>Structure</th><th>Responsable</th><th>E-mail</th><th>Compte créé</th><th>État</th><th>UID organisateur</th></tr></thead><tbody>${rows.map(o=>{const d=o.createdAt?.toDate?.();return `<tr><td>${escapeHtml(o.organizationName||"—")}</td><td>${escapeHtml(o.displayName||"—")}</td><td>${escapeHtml(o.email||"—")}</td><td>${d?d.toLocaleDateString("fr-FR"):"—"}</td><td>${o.active?"Actif":"Suspendu"}</td><td><code>${escapeHtml(o.id)}</code></td></tr>`}).join("")}</tbody></table></div>`:'<div class="empty">Aucun organisateur inscrit.</div>';}catch(e){box.innerHTML=`<div class="notice">Chargement impossible : ${escapeHtml(friendlyError(e))}</div>`}}
 function friendlyError(e){const m=e?.code||e?.message||"Erreur inconnue";const map={"auth/invalid-credential":"E-mail ou mot de passe incorrect.","auth/too-many-requests":"Trop de tentatives. Réessayez plus tard.","permission-denied":"Accès refusé par les règles de sécurité Firebase.","unavailable":"Service temporairement indisponible."};return map[m]||m}
 async function refreshData(){
@@ -677,10 +838,13 @@ async function refreshData(){
   state.events=evSnap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
   const batchSnap=await getDocs(query(collection(state.db,"batches"),where("ownerUid","==",state.user.uid)));
   state.batches=batchSnap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)).slice(0,150);
-  renderAll();setCloud(true,"Données synchronisées");
+  renderAll();renderOrganizerAccountPanel();setCloud(true,"Données synchronisées");
  }catch(e){console.error(e);setCloud(false,"Erreur de synchronisation");toast("Chargement cloud impossible : "+friendlyError(e))}
 }
-async function loadAgentManagement(){if(!["admin","organizer"].includes(state.role))return;try{const requestsQuery=state.role==="admin"?getDocs(collection(state.db,"agentRequests")):getDocs(query(collection(state.db,"agentRequests"),where("ownerUid","==",state.user.uid)));const [reqSnap,agentSnap]=await Promise.all([requestsQuery,getDocs(query(collection(state.db,"agents"),where("ownerUid","==",state.user.uid)))]);const requests=reqSnap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.status==="pending");const agents=agentSnap.docs.map(d=>({id:d.id,...d.data()}));
+async function loadAgentInvitations(){const box=$("agentInvitationList");if(!box||!state.user||!['admin','organizer'].includes(state.role))return;try{const snap=await getDocs(query(collection(state.db,"agentInvitations"),where("ownerUid","==",state.user.uid)));const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));box.innerHTML=rows.length?rows.map(x=>{const exp=x.expiresAt?.toDate?.();const status=x.used?"Utilisé":x.revoked?"Révoqué":exp&&exp.getTime()<Date.now()?"Expiré":"Disponible";return `<div class="agent-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b style="letter-spacing:.08em">${escapeHtml(x.code||x.id)}</b><div class="muted">${status}${exp?" · expire le "+exp.toLocaleDateString("fr-FR"):""}</div></div><div style="display:flex;gap:7px"><button type="button" class="btn secondary small" data-copy-invite="${escapeHtml(x.code||x.id)}">Copier</button>${!x.used&&!x.revoked?`<button type="button" class="btn secondary small" data-revoke-invite="${escapeHtml(x.id)}">Révoquer</button>`:""}</div></div>`}).join(""):'<div class="empty">Aucun code généré.</div>';box.querySelectorAll("[data-copy-invite]").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copyInvite);toast("Code d’invitation copié.")}catch(e){toast("Copie impossible : sélectionnez le code.")}});box.querySelectorAll("[data-revoke-invite]").forEach(b=>b.onclick=async()=>{try{await updateDoc(doc(state.db,"agentInvitations",b.dataset.revokeInvite),{revoked:true});toast("Code révoqué.");await loadAgentInvitations()}catch(e){toast("Révocation impossible : "+friendlyError(e))}})}catch(e){box.textContent="Impossible de charger les codes : "+friendlyError(e)}}
+async function createAgentInvitation(){const btn=$("createAgentInvitationBtn");if(!btn||!state.user)return;btn.disabled=true;try{const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";const bytes=new Uint8Array(8);crypto.getRandomValues(bytes);let raw="";for(const b of bytes)raw+=alphabet[b%alphabet.length];const code="Y7-"+raw.slice(0,4)+"-"+raw.slice(4);const expiresAt=Timestamp.fromDate(new Date(Date.now()+7*24*60*60*1000));await setDoc(doc(state.db,"agentInvitations",code),{code,ownerUid:state.user.uid,createdBy:state.user.uid,createdAt:serverTimestamp(),expiresAt,used:false,usedBy:null,revoked:false});toast("Code créé. Il est valable 7 jours et ne peut servir qu’une fois.");await loadAgentInvitations()}catch(e){toast("Création du code impossible : "+friendlyError(e))}finally{btn.disabled=false}}
+$("createAgentInvitationBtn")?.addEventListener("click",createAgentInvitation);
+async function loadAgentManagement(){if(!["admin","organizer"].includes(state.role))return;try{await loadAgentInvitations();const requestsQuery=state.role==="admin"?getDocs(collection(state.db,"agentRequests")):getDocs(query(collection(state.db,"agentRequests"),where("ownerUid","==",state.user.uid)));const [reqSnap,agentSnap]=await Promise.all([requestsQuery,getDocs(query(collection(state.db,"agents"),where("ownerUid","==",state.user.uid)))]);const requests=reqSnap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.status==="pending");const agents=agentSnap.docs.map(d=>({id:d.id,...d.data()}));
  $("agentRequestsList").innerHTML=requests.length?requests.map(a=>agentCardHtml(a,true)).join(""):'<div class="empty">Aucune demande en attente.</div>';
  $("agentsList").innerHTML=agents.length?agents.map(a=>agentCardHtml(a,false)).join(""):'<div class="empty">Aucun agent autorisé.</div>';
  document.querySelectorAll("[data-agent-save]").forEach(b=>b.onclick=()=>saveAgentAssignment(b.dataset.agentSave,b.dataset.request==="1"));
@@ -692,7 +856,7 @@ $("refreshAgentStats").addEventListener("click",()=>{const btn=$("refreshAgentSt
 function agentCardHtml(a,isRequest){const selected=new Set(a.eventIds||[]);const checks=state.events.map(e=>`<label><input type="checkbox" value="${escapeHtml(e.id)}" ${selected.has(e.id)?"checked":""}> ${escapeHtml(e.name)}</label>`).join("");return `<div class="agent-card"><div><b>${escapeHtml(a.email||a.id)}</b><div class="muted">UID : ${escapeHtml(a.id)}</div><div class="muted">${isRequest?"Demande à examiner":(a.active?"Actif":"Désactivé")}</div></div><div class="agent-events">${checks||"Aucun événement disponible"}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-agent-save="${escapeHtml(a.id)}" data-request="${isRequest?"1":"0"}">${isRequest?"Autoriser et affecter":"Enregistrer les affectations"}</button>${!isRequest?`<button class="btn secondary small" data-agent-disable="${escapeHtml(a.id)}">Désactiver l’agent</button>`:""}</div></div>`}
 async function saveAgentAssignment(uid,isRequest){const card=document.querySelector(`[data-agent-save="${CSS.escape(uid)}"]`)?.closest(".agent-card");if(!card)return;const eventIds=[...card.querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value);if(!eventIds.length){toast("Affectez au moins un événement.");return}try{const req=await getDoc(doc(state.db,"agentRequests",uid));const email=req.exists()?req.data().email:(await getDoc(doc(state.db,"agents",uid))).data()?.email||"";await setDoc(doc(state.db,"agents",uid),{ownerUid:state.user.uid,email,eventIds,active:true,updatedAt:serverTimestamp(),createdAt:serverTimestamp()},{merge:true});if(isRequest){const requestData=req.exists()?req.data():{};const approvalUpdate={status:"approved",approvedAt:serverTimestamp()};if(!requestData.ownerUid&&state.role==="admin")approvalUpdate.ownerUid=state.user.uid;await updateDoc(doc(state.db,"agentRequests",uid),approvalUpdate);}toast("Affectations enregistrées.");await loadAgentManagement()}catch(e){toast("Enregistrement impossible : "+friendlyError(e))}}
 async function disableAgent(uid){if(!confirm("Désactiver cet agent ? Il ne pourra plus vérifier de billets."))return;try{await updateDoc(doc(state.db,"agents",uid),{active:false,updatedAt:serverTimestamp()});toast("Agent désactivé.");await loadAgentManagement()}catch(e){toast("Désactivation impossible : "+friendlyError(e))}}
-async function loadAgentEvents(){const ids=state.agent?.eventIds||[];const opts=[];for(const id of ids){try{const snap=await getDoc(doc(state.db,"events",id));if(snap.exists())opts.push({id:snap.id,...snap.data()})}catch(e){console.warn("Événement non accessible",id,e)}}$("verifyEvent").innerHTML=opts.length?opts.map(e=>`<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)}</option>`).join(""):'<option value="">Aucun événement affecté</option>';$("startScannerBtn").disabled=!opts.length;$("manualVerifyBtn").disabled=!opts.length;$("scanResult").textContent=opts.length?"Sélectionnez l’événement à contrôler puis ouvrez la caméra.":"Aucun événement ne vous a été affecté."}
+async function loadAgentEvents(){const ids=state.agent?.eventIds||[];const opts=[];for(const id of ids){try{const snap=await getDoc(doc(state.db,"events",id));if(snap.exists())opts.push({id:snap.id,...snap.data()})}catch(e){console.warn("Événement non accessible",id,e)}}$("verifyEvent").innerHTML=opts.length?opts.map(e=>`<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)}</option>`).join(""):'<option value="">Aucun événement affecté</option>';$("startScannerBtn").disabled=!opts.length;$("manualVerifyBtn").disabled=!opts.length;$("scanResult").textContent=opts.length?"Sélectionnez l’événement à contrôler puis ouvrez la caméra.":"Aucun événement accessible. Votre organisateur doit avoir un droit de production actif et vous affecter à cet événement."}
 let ticketAudioContext=null;
 function prepareTicketAudio(){
  try{const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(!AudioContextClass)return;if(!ticketAudioContext)ticketAudioContext=new AudioContextClass();if(ticketAudioContext.state==="suspended")ticketAudioContext.resume().catch(()=>{})}catch(err){console.warn("Initialisation audio indisponible",err)}
@@ -922,7 +1086,7 @@ function localModelKey(eventId){return `${state.user.uid}:${eventId}`}
 async function loadEventModel(id){
  state.activeEvent=state.events.find(e=>e.id===id)||null;state.modelUrl="";state.modelFile=null;state.rect={x:.82,y:.34,w:.14,h:.28};
  $("ticketImg").removeAttribute("src");$("previewImg").removeAttribute("src");$("selection").style.display="none";
- $("generateBtn").disabled=true;$("modelStatus").textContent="Aucun modèle enregistré.";$("previewCaption").textContent="Aucun modèle chargé.";$("selectionInfo").textContent="Aucun visuel chargé.";
+ $("generateBtn").disabled=true;syncProductionAccessUI();$("modelStatus").textContent="Aucun modèle enregistré.";$("previewCaption").textContent="Aucun modèle chargé.";$("selectionInfo").textContent="Aucun visuel chargé.";
  if(!state.activeEvent){$("productionLog").textContent="Sélectionnez un événement.";return}
  const m=state.activeEvent.model;
  if(m){
@@ -936,7 +1100,7 @@ $("ticketFile").addEventListener("change",async e=>{
  if(!["image/png","image/jpeg","image/webp"].includes(file.type)){toast("Format accepté : PNG, JPEG ou WebP.");return}
  if(file.size>12*1024*1024){toast("Le fichier dépasse la limite de 12 Mo.");return}
  state.modelFile=file;const url=URL.createObjectURL(file);$("ticketImg").src=url;$("previewImg").src=url;$("modelStatus").textContent="Nouveau visuel prêt. Il sera conservé sur cet appareil.";$("previewCaption").textContent=file.name;
- state.rect={x:.82,y:.34,w:.14,h:.28};$("generateBtn").disabled=false;renderRect();$("productionLog").textContent="Visuel chargé. Ajustez la zone QR puis lancez la production.";
+ state.rect={x:.82,y:.34,w:.14,h:.28};syncProductionAccessUI();renderRect();$("productionLog").textContent="Visuel chargé. Ajustez la zone QR puis lancez la production.";
 });
 const stage=$("ticketStage"),img=$("ticketImg"),sel=$("selection");
 function renderRect(){if(!state.modelUrl&&!state.modelFile)return;sel.style.display="block";sel.style.left=(state.rect.x*100)+"%";sel.style.top=(state.rect.y*100)+"%";sel.style.width=(state.rect.w*100)+"%";sel.style.height=(state.rect.h*100)+"%";$("selectionInfo").textContent=`Zone QR : ${Math.round(state.rect.w*100)} % × ${Math.round(state.rect.h*100)} % du visuel.`}
@@ -995,6 +1159,10 @@ async function makeQR(value){const worker=$("qrWorker");worker.innerHTML="";new 
 function csvEscape(v){return '"'+String(v??"").replace(/"/g,'""')+'"'}
 $("generateBtn").addEventListener("click",async()=>{
  const event=state.activeEvent;if(!event||!state.user){toast("Connectez-vous et sélectionnez un événement.");return}
+ if(state.role==="organizer"){
+  try{await refreshEntitlement()}catch(e){syncProductionAccessUI();toast("Impossible de vérifier votre droit de production. Réessayez.");return}
+  if(!entitlementIsValidForEvent(state.entitlement,event.id)){syncProductionAccessUI();$("productionLog").textContent="Production bloquée : aucun droit payant valide pour cet événement.";toast("Production verrouillée. Le règlement doit être confirmé par Yelogni7.");return}
+ }
  if(!window.jspdf||!window.QRCode){toast("Les bibliothèques PDF/QR ne sont pas disponibles. Vérifiez Internet.");return}
  if(!img.naturalWidth){toast("Importez un modèle de billet valide.");return}
  const categories=readCategories();
@@ -1042,7 +1210,7 @@ $("generateBtn").addEventListener("click",async()=>{
   downloadBlob(new Blob([csv],{type:"text/csv;charset=utf-8"}),`${safeFile(event.name)}-registre-${batchId.slice(0,8)}.csv`);
   $("productionLog").textContent=`Terminé : ${total} billets PDF produits. Le registre a été sauvegardé dans le cloud et téléchargé en CSV.`;$("batchNote").value="";await refreshData();toast(`${total} billets produits et registre sauvegardé dans le cloud.`);
  }catch(err){console.error(err);$("productionLog").textContent="Erreur : "+friendlyError(err);toast("La production n'a pas pu aboutir : "+friendlyError(err))}
- finally{btn.disabled=false}
+ finally{syncProductionAccessUI()}
 });
 function safeFile(s){return String(s||"evenement").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"-").replace(/^-|-$/g,"").slice(0,70)||"evenement"}
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)}
