@@ -411,6 +411,7 @@ body{background:#fffaf6;color:#24150f;background-image:radial-gradient(ellipse a
   <div><div class="nav-label" id="navLabel">Espace de travail</div><nav class="nav">
    <button class="active admin-workspace-nav" data-page="dashboard"><span class="nav-icon">⌂</span>Vue d’ensemble</button>
    <button class="admin-workspace-nav" data-page="events"><span class="nav-icon">▦</span>Événements</button>
+   <button class="admin-workspace-nav" data-page="badges"><span class="nav-icon">★</span>Badges « J’y serai »</button>
    <button class="admin-workspace-nav" data-page="studio"><span class="nav-icon">▤</span>Production de billets</button>
    <button class="admin-workspace-nav" data-page="registry"><span class="nav-icon">▣</span>Registres</button>
    <button data-page="agents" id="agentsNav" class="organizer-workspace-nav hidden"><span class="nav-icon">♙</span>Agents de contrôle</button>
@@ -515,6 +516,21 @@ body{background:#fffaf6;color:#24150f;background-image:radial-gradient(ellipse a
    </div>
   </section>
 
+  <section class="page" id="page-badges">
+   <div class="hero"><div><div class="eyebrow">Mobilisation</div><h2>Badges <span>« J’y serai ».</span></h2><p>Préparez le visuel, placez la zone photo, publiez et partagez le lien.</p></div></div>
+   <section class="panel"><div class="panel-head"><h3>Campagne</h3><button type="button" class="btn secondary small" id="bNew">Nouvelle</button></div><div class="panel-body stack">
+    <div class="field"><label for="bEvent">Événement</label><select id="bEvent"></select></div>
+    <div class="field"><label for="bName">Nom de la campagne</label><input id="bName" maxlength="80"></div>
+    <div class="field"><label for="bFile">Visuel officiel</label><input id="bFile" type="file" accept="image/png,image/jpeg,image/webp"></div>
+    <div class="muted">Glissez sur le visuel pour tracer la zone photo.</div>
+    <canvas id="bCanvas" width="0" height="0" style="max-width:100%;max-height:70vh;margin:auto;touch-action:none"></canvas>
+    <div class="form-grid"><div class="field"><label for="bShape">Forme</label><select id="bShape"><option value="rect">Rectangle</option><option value="round">Coins arrondis</option><option value="circle">Cercle / ovale</option></select></div>
+    <div class="field"><label for="bFit">Ajustement</label><select id="bFit"><option value="cover">Remplir la zone</option><option value="contain">Photo entière</option></select></div>
+    <div class="field"><label for="bZoom">Zoom initial</label><input id="bZoom" type="number" min="1" max="3" step="0.1" value="1"></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="bPublish">Publier</button><button type="button" class="btn secondary" id="bSave">Enregistrer</button></div>
+   </div></section>
+   <div class="section-title"><h3>Mes campagnes</h3></div><div id="bList" class="stack"></div>
+  </section>
   <section class="page" id="page-registry">
    <div class="hero"><div><div class="eyebrow">Données sauvegardées</div><h2>Registre <span>de production.</span></h2><p>Consultez les lots déjà produits et téléchargez les registres CSV correspondants.</p></div></div>
    <section class="panel"><div class="panel-head"><h3>Historique des lots</h3><span>Archive CSV</span></div><div class="panel-body"><div class="field" style="max-width:420px;margin-bottom:14px"><label for="registryFilter">Filtrer par événement</label><select id="registryFilter"><option value="">Tous les événements</option></select></div><div id="batchList"><div class="empty">Chargement des registres…</div></div></div></section>
@@ -624,12 +640,12 @@ function toast(message){const t=$("toast");t.textContent=message;t.classList.rem
 function setCloud(ok,label){$("cloudDot").className="dot "+(ok?"ok":"bad");$("cloudLabel").textContent=label}
 function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function dateLabel(v){if(!v)return "Date non définie";const d=new Date(v+"T00:00:00");return d.toLocaleDateString("fr-FR",{day:"2-digit",month:"short",year:"numeric"})}
-function showPage(name){if(state.role==="agent"&&name!=="verification")name="verification";if(state.role==="organizer"&&["saas","organizers","subscriptions","sales"].includes(name))name="dashboard";document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));const group=state.role==="agent"?"tickets":name==="dashboard"?"home":name==="events"?"events":name==="studio"?"tickets":name==="registry"?"registry":name==="agents"||name==="verification"?"team":"management";document.querySelectorAll("#mobileDock button").forEach(b=>b.classList.toggle("active",b.dataset.mobileGroup===group));const titles={dashboard:"Vue d’ensemble",events:"Gestion des événements",studio:"Production de billets",registry:"Registres cloud",agents:"Agents de contrôle",saas:"Tableau de bord SaaS",organizers:"Organisateurs",subscriptions:"Abonnements et paiements",sales:"Gestion commerciale des ventes",verification:"Vérification des billets"};$("pageHeading").textContent=titles[name]||"Ticket Studio"}
+function showPage(name){if(state.role==="agent"&&name!=="verification")name="verification";if(state.role==="organizer"&&["saas","organizers","subscriptions","sales"].includes(name))name="dashboard";document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));const group=state.role==="agent"?"tickets":name==="dashboard"?"home":name==="events"||name==="badges"?"events":name==="studio"?"tickets":name==="registry"?"registry":name==="agents"||name==="verification"?"team":"management";document.querySelectorAll("#mobileDock button").forEach(b=>b.classList.toggle("active",b.dataset.mobileGroup===group));const titles={badges:"Badges « J’y serai »",dashboard:"Vue d’ensemble",events:"Gestion des événements",studio:"Production de billets",registry:"Registres cloud",agents:"Agents de contrôle",saas:"Tableau de bord SaaS",organizers:"Organisateurs",subscriptions:"Abonnements et paiements",sales:"Gestion commerciale des ventes",verification:"Vérification des billets"};$("pageHeading").textContent=titles[name]||"Ticket Studio"}
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.goto)));
 const mobileGroups={
  home:[{page:"dashboard",label:"Vue d’ensemble"}],
- events:[{page:"events",label:"Gestion des événements"}],
+ events:[{page:"events",label:"Gestion des événements"},{page:"badges",label:"Badges « J’y serai »"}],
  tickets:[{page:"studio",label:"Production de billets"}],
  team:[{page:"agents",label:"Agents de contrôle"}],
  registry:[{page:"registry",label:"Registre de production"}],
@@ -1281,8 +1297,10 @@ function renderBatches(){
  document.querySelectorAll("[data-download-batch]").forEach(button=>button.addEventListener("click",()=>downloadBatchCsv(button.dataset.downloadBatch,button)));
 }
 $("registryFilter").addEventListener("change",renderBatches);
+window.Y7={state,toast,friendlyError,escapeHtml,entitlementIsValidForEvent};
 initFirebase();
 </script>
+<script type="module" src="./badges.js"></script>
 
 <script>
 // Enregistrement PWA : le périmètre relatif fonctionne aussi sur GitHub Pages.
