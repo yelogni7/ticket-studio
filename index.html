@@ -693,6 +693,7 @@ async function resolveUserAccess(user){
   if(organizerSnap.exists()&&organizerSnap.data().active===true){
    state.role="organizer";state.ownerUid=user.uid;state.organizer=organizerSnap.data();state.agent=null;await refreshEntitlement();showWorkspace(user,state.organizer,false);await refreshData();await loadAgentManagement();return;
   }
+  if(organizerSnap.exists()){$("app").classList.add("hidden");$("accessScreen").classList.remove("hidden");$("accessTitle").textContent="Compte suspendu";$("accessMessage").textContent="Votre espace organisateur est suspendu. Contactez Yelogni7.";setCloud(false,"Compte suspendu");return}
   const agentSnap=await getDoc(doc(state.db,"agents",user.uid));
   if(agentSnap.exists()&&agentSnap.data().active===true){
    state.role="agent";state.agent=agentSnap.data();state.ownerUid=state.agent.ownerUid;state.entitlement=null;
@@ -785,23 +786,42 @@ async function loadSubscriptionManagement(){
  if(state.role!=="admin")return;
  const orgSelect=$("billingOrganizer"),overview=$("billingOverview");if(!orgSelect||!overview)return;
  try{
-  const [orgSnap,entSnap,paymentSnap]=await Promise.all([
+  const [orgSnap,entSnap,paymentSnap,eventSnap]=await Promise.all([
    getDocs(collection(state.db,"organizers")),
    getDocs(collection(state.db,"entitlements")),
-   getDocs(query(collection(state.db,"subscriptionPayments"),orderBy("createdAt","desc"),limit(100)))
+   getDocs(query(collection(state.db,"subscriptionPayments"),orderBy("createdAt","desc"),limit(100))),
+   getDocs(collection(state.db,"events"))
   ]);
+  const eventNames=new Map(eventSnap.docs.map(d=>[d.id,d.data().name||d.id]));
   const orgs=orgSnap.docs.map(d=>({id:d.id,...d.data()}));
   const current=orgSelect.value;
   orgSelect.innerHTML='<option value="">Sélectionner un organisateur…</option>'+orgs.map(o=>`<option value="${escapeHtml(o.id)}">${escapeHtml(o.organizationName||o.email||o.id)}${o.active?'':' · suspendu'}</option>`).join("");
   if(orgs.some(o=>o.id===current))orgSelect.value=current;
   const entMap=new Map(entSnap.docs.map(d=>[d.id,d.data()]));
-  overview.innerHTML=orgs.length?`<div class="table-wrap"><table><thead><tr><th>Organisateur</th><th>Abonnement annuel</th><th>Échéance</th><th>Événements payés</th><th>Compte</th></tr></thead><tbody>${orgs.map(o=>{const e=entMap.get(o.id)||{};const exp=e.annualExpiresAt?.toDate?.();const active=e.annualActive===true&&exp&&exp.getTime()>Date.now();return `<tr><td>${escapeHtml(o.organizationName||o.email||o.id)}</td><td>${active?'<span class="tag">Actif</span>':'Inactif'}</td><td>${exp?exp.toLocaleDateString("fr-FR"):"—"}</td><td>${Array.isArray(e.paidEventIds)?e.paidEventIds.length:0}</td><td>${o.active?'Actif':'Suspendu'}</td></tr>`}).join("")}</tbody></table></div>`:'<div class="empty">Aucun organisateur inscrit.</div>';
+  overview.innerHTML=orgs.length?`<div class="table-wrap"><table><thead><tr><th>Organisateur</th><th>Abonnement annuel</th><th>Échéance</th><th>Événements payés</th><th>Compte</th><th>Actions</th></tr></thead><tbody>${orgs.map(o=>{const e=entMap.get(o.id)||{};const exp=e.annualExpiresAt?.toDate?.();const active=e.annualActive===true&&exp&&exp.getTime()>Date.now();return `<tr><td>${escapeHtml(o.organizationName||o.email||o.id)}</td><td>${active?'<span class="tag">Actif</span>':'Inactif'}</td><td>${exp?exp.toLocaleDateString("fr-FR"):"—"}</td><td>${(e.paidEventIds||[]).map(id=>`${escapeHtml(eventNames.get(id)||id)} ${rightButton("event",o.id,"Retirer",id)}`).join("<br>")||"—"}</td><td>${o.active?'Actif':'Suspendu'}</td><td>${rightButton(o.active?"suspend":"restore",o.id,o.active?"Suspendre":"Réactiver")}${e.annualActive===true?" "+rightButton("annual",o.id,"Retirer l’annuel"):""}</td></tr>`}).join("")}</tbody></table></div>`:'<div class="empty">Aucun organisateur inscrit.</div>';
   const byId=new Map(orgs.map(o=>[o.id,o]));
   const payments=paymentSnap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
   const log=$("subscriptionPaymentLog");
   log.innerHTML=payments.length?`<div class="table-wrap"><table><thead><tr><th>Date</th><th>Organisateur</th><th>Droit acheté</th><th>Montant</th><th>Moyen</th><th>Référence</th></tr></thead><tbody>${payments.map(p=>{const d=p.createdAt?.toDate?.();const org=byId.get(p.organizerUid);const access=p.accessType==="annual"?"Abonnement annuel":`Événement : ${p.eventName||p.eventId||"—"}`;return `<tr><td>${d?d.toLocaleString("fr-FR"):"—"}</td><td>${escapeHtml(org?.organizationName||p.organizerName||p.organizerUid||"—")}</td><td>${escapeHtml(access)}</td><td>${formatCfa(p.amountCfa)}</td><td>${escapeHtml(paymentMethodLabel(p.method))}</td><td>${escapeHtml(p.reference||"—")}</td></tr>`}).join("")}</tbody></table></div>`:'<div class="empty">Aucun paiement enregistré.</div>';
  }catch(e){overview.textContent="Impossible de charger les droits : "+friendlyError(e);const log=$("subscriptionPaymentLog");if(log)log.textContent="Impossible de charger le journal des paiements : "+friendlyError(e)}
 }
+function rightButton(action,uid,label,eventId=""){return `<button type="button" class="btn secondary small" data-right="${action}" data-uid="${escapeHtml(uid)}" data-event="${escapeHtml(eventId)}">${label}</button>`}
+$("billingOverview")?.addEventListener("click",async e=>{
+ const b=e.target.closest("[data-right]");if(!b||state.role!=="admin")return;
+ const {right,uid,event}=b.dataset;
+ const questions={suspend:"Suspendre ce compte ? L’organisateur, ses agents et ses liens de badges seront bloqués.",restore:"Réactiver ce compte ?",annual:"Retirer l’abonnement annuel de cet organisateur ?",event:"Retirer l’accès payé pour cet événement ?"};
+ if(!confirm(questions[right]))return;b.disabled=true;
+ try{
+  if(right==="suspend"||right==="restore")await updateDoc(doc(state.db,"organizers",uid),{active:right==="restore",updatedAt:serverTimestamp()});
+  else{
+   const ref=doc(state.db,"entitlements",uid),change={updatedAt:serverTimestamp(),updatedBy:state.user.uid};
+   if(right==="annual")change.annualActive=false;
+   else change.paidEventIds=((await getDoc(ref)).data()?.paidEventIds||[]).filter(id=>id!==event);
+   await updateDoc(ref,change);
+  }
+  toast("Modification enregistrée.");await loadSubscriptionManagement();await loadOrganizerDirectory();
+ }catch(err){b.disabled=false;toast("Action impossible : "+friendlyError(err))}
+});
 async function loadBillingEvents(){
  const uid=$("billingOrganizer")?.value,select=$("billingEvent"),msg=$("billingMessage");
  if(!select)return;
