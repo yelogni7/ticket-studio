@@ -96,7 +96,7 @@ button{cursor:pointer}
 .selection:after{content:"ZONE QR";position:absolute;left:0;top:-21px;background:var(--orange);color:var(--ink);font-size:8px;font-weight:900;padding:4px 6px}
 .two-col{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(250px,.75fr);gap:15px;align-items:start}
 .stack{display:grid;gap:13px}
-.category-row{display:grid;grid-template-columns:minmax(0,1fr) 105px 34px;gap:8px;align-items:end;margin-bottom:9px}
+.category-row{display:grid;grid-template-columns:minmax(0,1fr) 90px 105px 34px;gap:8px;align-items:end;margin-bottom:9px}
 .category-row .remove{height:37px;border:1px solid #684135;background:transparent;color:#e9a08b;border-radius:7px}
 .layout-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .layout-summary{margin-top:12px}
@@ -119,7 +119,7 @@ td{color:#eee0d7}
 .footer{margin-top:30px;border-top:1px solid var(--line);padding-top:14px;display:flex;justify-content:space-between;gap:10px;color:#806d63;font-size:9px}
 .toast{position:fixed;right:18px;bottom:18px;z-index:50;background:#2b1b14;border:1px solid var(--orange);color:var(--white);padding:12px 15px;border-radius:9px;font-size:11px;max-width:min(380px,calc(100vw - 36px));box-shadow:0 12px 35px #0008}
 @media(max-width:980px){.app{grid-template-columns:205px 1fr}.grid-main,.two-col{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:680px){.app{display:block}.sidebar{position:sticky;top:0;z-index:20;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line);gap:10px}.brand{padding:0 4px}.brand-logo{width:62px}.nav-label,.sidebar-bottom{display:none}.nav{display:flex;overflow:auto;gap:4px}.nav button{white-space:nowrap;width:auto;padding:9px 10px;font-size:10px}.nav-icon{width:auto}.main{padding:15px 13px 35px}.topbar{padding-bottom:13px}.topbar h1{font-size:14px}.user-chip{max-width:115px}.hero{padding:22px 0 14px}.hero-side{display:none}.event-list{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.full{grid-column:auto}.category-row{grid-template-columns:minmax(0,1fr) 83px 32px}.layout-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.footer{flex-direction:column}.panel-body{padding:13px}}
+@media(max-width:680px){.app{display:block}.sidebar{position:sticky;top:0;z-index:20;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line);gap:10px}.brand{padding:0 4px}.brand-logo{width:62px}.nav-label,.sidebar-bottom{display:none}.nav{display:flex;overflow:auto;gap:4px}.nav button{white-space:nowrap;width:auto;padding:9px 10px;font-size:10px}.nav-icon{width:auto}.main{padding:15px 13px 35px}.topbar{padding-bottom:13px}.topbar h1{font-size:14px}.user-chip{max-width:115px}.hero{padding:22px 0 14px}.hero-side{display:none}.event-list{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.full{grid-column:auto}.category-row{grid-template-columns:minmax(0,1fr) 62px 76px 32px}.layout-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.footer{flex-direction:column}.panel-body{padding:13px}}
 
 #scanResult{font-size:15px;font-weight:800;text-align:center;padding:18px}
 #scanResult.accepted{background:#123a25;border:1px solid #36b66b;color:#b8ffd0}
@@ -941,6 +941,8 @@ async function startScanner() {
         return;
     }
 
+    if (state.scanner) return;
+
     try {
         state.scanner = new Html5Qrcode("qrReader");
 
@@ -951,9 +953,13 @@ async function startScanner() {
                 qrbox: { width: 250, height: 250 }
             },
             async decoded => {
+                if (state.reading) return;
+                state.reading = true;
+                try {
                 await stopScanner();
                 $("manualTicketCode").value = decoded;
                 await validateTicket(decoded);
+                } finally { state.reading = false; }
             },
             () => {}
         );
@@ -991,6 +997,7 @@ async function startScanner() {
 
     } catch (e) {
         console.error(e);
+        state.scanner = null;
         toast("Ouverture de la caméra impossible : " + (e.message || e));
     }
 }
@@ -1068,7 +1075,7 @@ async function stopScanner() {
 $("startScannerBtn").addEventListener("click",startScanner);$("torchBtn").addEventListener("click", toggleTorch);$("stopScannerBtn").addEventListener("click",stopScanner);$("manualVerifyBtn").addEventListener("click",()=>{prepareTicketAudio();validateTicket($("manualTicketCode").value)});$("verifyEvent").addEventListener("change",()=>{$("scanResult").className="notice";$("scanResult").textContent="Événement sélectionné. Vous pouvez scanner un billet."});
 function renderAll(){
  $("statEvents").textContent=state.events.length;
- $("statTickets").textContent=state.batches.reduce((n,b)=>n+(Number(b.quantity)||0),0).toLocaleString("fr-FR");
+ $("statTickets").textContent=state.batches.filter(b=>b.status!=="en_cours").reduce((n,b)=>n+(Number(b.quantity)||0),0).toLocaleString("fr-FR");
  $("statBatches").textContent=state.batches.length;
  const latest=state.batches[0]?.createdAt?.toDate?.();$("statLast").textContent=latest?latest.toLocaleDateString("fr-FR",{day:"2-digit",month:"short"}):"—";
  renderEventCards();populateEventSelects();renderBatches();
@@ -1090,8 +1097,9 @@ function populateEventSelects(){
  $("registryFilter").innerHTML='<option value="">Tous les événements</option>'+options;
 }
 $("newEventBtn").onclick=()=>{clearEventForm();$("eventName").focus()};
-function clearEventForm(){$("eventForm").reset();$("eventId").value="";$("saveEventBtn").textContent="Enregistrer l'événement"}
-function editEvent(id){const e=state.events.find(x=>x.id===id);if(!e)return;$("eventId").value=e.id;$("eventName").value=e.name||"";$("eventDate").value=e.date||"";$("eventTime").value=e.time||"";$("eventPlace").value=e.place||"";$("eventPrefix").value=e.prefix||"";$("eventDescription").value=e.description||"";$("saveEventBtn").textContent="Enregistrer les modifications";window.scrollTo({top:0,behavior:"smooth"})}
+function isLockedEvent(id){return state.role==="organizer"&&!!state.entitlement?.paidEventIds?.includes(id)}
+function clearEventForm(){$("eventName").readOnly=false;$("eventDate").readOnly=false;$("eventForm").reset();$("eventId").value="";$("saveEventBtn").textContent="Enregistrer l'événement"}
+function editEvent(id){const e=state.events.find(x=>x.id===id);if(!e)return;$("eventId").value=e.id;$("eventName").value=e.name||"";$("eventDate").value=e.date||"";$("eventTime").value=e.time||"";$("eventPlace").value=e.place||"";$("eventPrefix").value=e.prefix||"";$("eventDescription").value=e.description||"";$("saveEventBtn").textContent="Enregistrer les modifications";$("eventName").readOnly=isLockedEvent(id);$("eventDate").readOnly=isLockedEvent(id)&&!!e.date;if(isLockedEvent(id))toast("Événement payé : le nom et la date sont verrouillés. Contactez Yelogni7 pour un report.");window.scrollTo({top:0,behavior:"smooth"})}
 $("cancelEventBtn").onclick=clearEventForm;
 $("eventForm").addEventListener("submit",async e=>{
  e.preventDefault();if(!state.user)return;
@@ -1099,7 +1107,7 @@ $("eventForm").addEventListener("submit",async e=>{
  if(!payload.name){toast("Le nom de l'événement est obligatoire.");return}
  try{if(id)await setDoc(doc(state.db,"events",id),payload,{merge:true});else await addDoc(collection(state.db,"events"),{...payload,createdAt:serverTimestamp()});clearEventForm();await refreshData();toast("Événement enregistré dans le cloud.")}catch(err){toast("Enregistrement impossible : "+friendlyError(err))}
 });
-async function deleteEvent(id){const e=state.events.find(x=>x.id===id);if(!e||!confirm(`Supprimer l'événement « ${e.name} » ? Les lots et registres déjà produits ne seront pas supprimés.`))return;try{await import("https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js").then(({deleteDoc})=>deleteDoc(doc(state.db,"events",id)));await refreshData();toast("Événement supprimé.")}catch(err){toast("Suppression impossible : "+friendlyError(err))}}
+async function deleteEvent(id){if(isLockedEvent(id)){toast("Un événement payé ne peut pas être supprimé.");return}const e=state.events.find(x=>x.id===id);if(!e||!confirm(`Supprimer l'événement « ${e.name} » ? Les lots et registres déjà produits ne seront pas supprimés.`))return;try{await import("https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js").then(({deleteDoc})=>deleteDoc(doc(state.db,"events",id)));await refreshData();toast("Événement supprimé.")}catch(err){toast("Suppression impossible : "+friendlyError(err))}}
 
 function openStudio(id){$("studioEvent").value=id;loadEventModel(id)}
 $("studioEvent").addEventListener("change",()=>loadEventModel($("studioEvent").value));
@@ -1135,10 +1143,10 @@ stage.addEventListener("pointermove",e=>{if(!state.dragging)return;const p=point
 stage.addEventListener("pointerup",()=>{if(!state.dragging)return;state.dragging=false;if(state.rect.w<.015||state.rect.h<.025){state.rect={x:.82,y:.34,w:.14,h:.28}}renderRect()});
 $("resetRectBtn").onclick=()=>{state.rect={x:.82,y:.34,w:.14,h:.28};renderRect()};
 function renderCategories(){const cats=state.activeEvent?.categories?.length?state.activeEvent.categories:defaultCategories;$("categories").innerHTML=cats.map((c,i)=>categoryRow(c,i)).join("");wireCategoryRows()}
-function categoryRow(c,i){return `<div class="category-row"><div class="field"><label>Catégorie ${i+1}</label><input class="cat-name" maxlength="50" value="${escapeHtml(c.name||"")}" placeholder="Ex. Pass standard"></div><div class="field"><label>Quantité</label><input class="cat-qty" type="number" min="1" max="500" value="${Number(c.quantity)||1}"></div><button class="remove" type="button" title="Retirer cette catégorie" aria-label="Retirer">×</button></div>`}
+function categoryRow(c,i){return `<div class="category-row"><div class="field"><label>Catégorie ${i+1}</label><input class="cat-name" maxlength="50" value="${escapeHtml(c.name||"")}" placeholder="Ex. Pass standard"></div><div class="field"><label>Quantité</label><input class="cat-qty" type="number" min="1" max="500" value="${Number(c.quantity)||1}"></div><div class="field"><label>Prix (FCFA)</label><input class="cat-price" type="number" min="0" step="1" inputmode="numeric" value="${escapeHtml(c.price??"")}"></div><button class="remove" type="button" title="Retirer cette catégorie" aria-label="Retirer">×</button></div>`}
 function wireCategoryRows(){document.querySelectorAll(".category-row .remove").forEach(b=>b.onclick=()=>{if(document.querySelectorAll(".category-row").length===1){toast("Conservez au moins une catégorie.");return}b.closest(".category-row").remove()})}
 $("addCategoryBtn").onclick=()=>{const rows=readCategories();rows.push({name:"",quantity:50});$("categories").insertAdjacentHTML("beforeend",categoryRow(rows[rows.length-1],rows.length-1));wireCategoryRows()};
-function readCategories(){return [...document.querySelectorAll(".category-row")].map(r=>({name:r.querySelector(".cat-name").value.trim(),quantity:Number(r.querySelector(".cat-qty").value)}))}
+function readCategories(){return [...document.querySelectorAll(".category-row")].map(r=>({name:r.querySelector(".cat-name").value.trim(),quantity:Number(r.querySelector(".cat-qty").value),price:r.querySelector(".cat-price").value.trim()}))}
 
 const DEFAULT_PRINT_LAYOUT={widthCm:21,heightCm:4.95,columns:1,rows:6,marginMm:0,gapMm:0};
 const layoutInputIds=["layoutWidth","layoutHeight","layoutColumns","layoutRows","layoutMargin","layoutGap"];
@@ -1180,7 +1188,7 @@ async function uploadModelIfNeeded(){
 }
 function randomId(prefix,used){const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";const bytes=new Uint8Array(12);crypto.getRandomValues(bytes);let suffix=[...bytes].map(b=>alphabet[b%alphabet.length]).join("");let id=prefix+"-"+suffix;while(used.has(id)){crypto.getRandomValues(bytes);suffix=[...bytes].map(b=>alphabet[b%alphabet.length]).join("");id=prefix+"-"+suffix}used.add(id);return id}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function makeQR(value){const worker=$("qrWorker");worker.innerHTML="";new QRCode(worker,{text:value,width:512,height:512,colorDark:"#120B09",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});await wait(60);const canvas=worker.querySelector("canvas");if(canvas)return canvas.toDataURL("image/png");const image=worker.querySelector("img");if(image?.complete)return image.src;throw new Error("Impossible de créer un QR code")}
+function drawQR(pdf,value,x,y,side){const worker=$("qrWorker");worker.innerHTML="";const m=new QRCode(worker,{text:value,width:256,height:256,correctLevel:QRCode.CorrectLevel.M})._oQRCode,n=m.getModuleCount(),u=side/n;pdf.setFillColor("#ffffff");pdf.rect(x,y,side,side,"F");pdf.setFillColor("#120B09");for(let r=0;r<n;r++){for(let c=0;c<n;c++){if(!m.isDark(r,c))continue;let e=c;while(e+1<n&&m.isDark(r,e+1))e++;pdf.rect(x+c*u,y+r*u,(e-c+1)*u,u,"F");c=e}}}
 function csvEscape(v){return '"'+String(v??"").replace(/"/g,'""')+'"'}
 $("generateBtn").addEventListener("click",async()=>{
  const event=state.activeEvent;if(!event||!state.user){toast("Connectez-vous et sélectionnez un événement.");return}
@@ -1188,18 +1196,20 @@ $("generateBtn").addEventListener("click",async()=>{
   try{await refreshEntitlement()}catch(e){syncProductionAccessUI();toast("Impossible de vérifier votre droit de production. Réessayez.");return}
   if(!entitlementIsValidForEvent(state.entitlement,event.id)){syncProductionAccessUI();$("productionLog").textContent="Production bloquée : aucun droit payant valide pour cet événement.";toast("Production verrouillée. Le règlement doit être confirmé par Yelogni7.");return}
  }
+ if(!navigator.onLine){toast("Connexion Internet requise pour produire des billets.");return}
  if(!window.jspdf||!window.QRCode){toast("Les bibliothèques PDF/QR ne sont pas disponibles. Vérifiez Internet.");return}
  if(!img.naturalWidth){toast("Importez un modèle de billet valide.");return}
  const categories=readCategories();
  if(!categories.length||categories.some(c=>!c.name||!Number.isInteger(c.quantity)||c.quantity<1||c.quantity>500)){toast("Vérifiez les noms et quantités des catégories (1 à 500 par catégorie).");return}
- const total=categories.reduce((n,c)=>n+c.quantity,0);if(total>500){toast("Le total d'un lot ne peut pas dépasser 500 billets.");return}
+ if(categories.some(c=>c.price&&!(Number(c.price)>=0))){toast("Vérifiez les prix des catégories.");return}
+  const total=categories.reduce((n,c)=>n+c.quantity,0);if(total>500){toast("Le total d'un lot ne peut pas dépasser 500 billets.");return}
  const layout=readPrintLayout(),layoutError=validatePrintLayout(layout);if(layoutError){toast(layoutError);return}
  if(state.rect.w<.015||state.rect.h<.025){toast("Définissez une zone QR suffisamment grande.");return}
  const btn=$("generateBtn");btn.disabled=true;$("progressBar").style.width="0%";$("productionLog").textContent="Préparation du modèle et sauvegarde…";
  try{
   const model=await uploadModelIfNeeded();
   await setDoc(doc(state.db,"events",event.id),{categories,printLayout:layout,updatedAt:serverTimestamp()},{merge:true});
-  state.activeEvent.printLayout=layout;
+  state.activeEvent.printLayout=layout;state.activeEvent.categories=categories;
   const used=new Set();const all=[];const batchRef=doc(collection(state.db,"batches"));const batchId=batchRef.id;
   const {jsPDF}=window.jspdf;const ticketW=img.naturalWidth/5,ticketH=img.naturalHeight/5;
   // Mise en page A4 portrait réglable et enregistrée par événement.
@@ -1209,6 +1219,9 @@ $("generateBtn").addEventListener("click",async()=>{
   const scale=Math.min(boxW/ticketW,boxH/ticketH);
   const drawW=ticketW*scale,drawH=ticketH*scale;
   const docPdf=new jsPDF({orientation:"portrait",unit:"mm",format:"a4",compress:true});
+  const imageFormat=model?.contentType==="image/png"?"PNG":"JPEG";
+  const canvas=document.createElement("canvas");canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;canvas.getContext("2d").drawImage(img,0,0);
+  const modelData=canvas.toDataURL(imageFormat==="PNG"?"image/png":"image/jpeg",.95);
   const qx=state.rect.x*ticketW,qy=state.rect.y*ticketH,qw=state.rect.w*ticketW,qh=state.rect.h*ticketH;let index=0;
   const prefix=(event.prefix||"Y7").replace(/[^A-Z0-9]/gi,"").slice(0,8)||"Y7";
   for(const cat of categories){
@@ -1218,17 +1231,17 @@ $("generateBtn").addEventListener("click",async()=>{
     const slot=index%ticketsPerPage,col=slot%columns,row=Math.floor(slot/columns);
     const cellX=margin+col*(boxW+gap),cellY=margin+row*(boxH+gap);
     const ticketX=cellX+(boxW-drawW)/2,ticketY=cellY+(boxH-drawH)/2;
-    const imageFormat=(model?.contentType||state.modelFile?.type||"image/jpeg")==="image/png"?"PNG":"JPEG";
-    docPdf.addImage(img,imageFormat,ticketX,ticketY,drawW,drawH,undefined,"FAST");
-    const qr=await makeQR(ticketId);const side=Math.min(qw,qh)*scale*.88;
-    docPdf.addImage(qr,"PNG",ticketX+(qx+qw/2)*scale-side/2,ticketY+(qy+qh/2)*scale-side/2,side,side);
+    docPdf.addImage(modelData,imageFormat,ticketX,ticketY,drawW,drawH,"modele","FAST");
+    const side=Math.min(qw,qh)*scale*.88;
+    drawQR(docPdf,ticketId,ticketX+(qx+qw/2)*scale-side/2,ticketY+(qy+qh/2)*scale-side/2,side);
     index++;$("progressBar").style.width=(index/total*100)+"%";$("productionLog").textContent=`Création du billet ${index} / ${total} · ${cat.name}`;
-    if(index%ticketsPerPage===0)await wait(5);
+    if(index%10===0)await wait(0);
    }
   }
-  // Les billets sont écrits en lots Firestore de 450 documents maximum.
+  // Le lot est déclaré « en cours » avant les billets, puis confirmé.
+  await setDoc(batchRef,{eventId:event.id,eventName:event.name,quantity:total,categories:categories.map(c=>({name:c.name,quantity:c.quantity,price:c.price||""})),note:$("batchNote").value.trim(),modelName:model?.name||"",createdAt:serverTimestamp(),ownerUid:state.user.uid,status:"en_cours"});
   for(let i=0;i<all.length;i+=450){const wb=writeBatch(state.db);all.slice(i,i+450).forEach(t=>{const ticketRef=doc(collection(state.db,"tickets"));wb.set(ticketRef,{...t,ownerUid:state.user.uid,createdAt:serverTimestamp()})});await wb.commit()}
-  await setDoc(batchRef,{eventId:event.id,eventName:event.name,quantity:total,categories:categories.map(c=>({name:c.name,quantity:c.quantity,price:c.price||""})),note:$("batchNote").value.trim(),modelName:model?.name||"",createdAt:serverTimestamp(),ownerUid:state.user.uid,status:"produit"});
+  await setDoc(batchRef,{status:"produit"},{merge:true});
   docPdf.save(`${safeFile(event.name)}-${total}-billets.pdf`);
   const rows=[["Identifiant","Catégorie","Tarif","Événement","Date de production"],...all.map(t=>[t.id,t.category,t.price,t.eventName,new Date().toISOString()])];
   const csv="\uFEFF"+rows.map(r=>r.map(csvEscape).join(";")).join("\r\n");
@@ -1264,7 +1277,7 @@ async function downloadBatchCsv(batchId,button){
 }
 function renderBatches(){
  const filter=$("registryFilter").value;const list=state.batches.filter(b=>!filter||b.eventId===filter);
- $("batchList").innerHTML=list.length?`<div class="table-wrap"><table><thead><tr><th>Événement</th><th>Date</th><th>Billets</th><th>Catégories</th><th>Note</th><th>Registre CSV</th></tr></thead><tbody>${list.map(b=>{const d=b.createdAt?.toDate?.();return `<tr><td>${escapeHtml(b.eventName||"—")}</td><td>${d?d.toLocaleDateString("fr-FR"):"—"}</td><td>${Number(b.quantity)||0}</td><td>${(b.categories||[]).map(c=>escapeHtml(c.name)+" ("+c.quantity+")").join(", ")}</td><td>${escapeHtml(b.note||"—")}</td><td><button type="button" class="btn secondary small" data-download-batch="${escapeHtml(b.id)}">Télécharger CSV</button></td></tr>`}).join("")}</tbody></table></div>`:`<div class="empty">Aucun lot ne correspond à ce filtre.</div>`;
+ $("batchList").innerHTML=list.length?`<div class="table-wrap"><table><thead><tr><th>Événement</th><th>Date</th><th>Billets</th><th>Catégories</th><th>Note</th><th>Registre CSV</th></tr></thead><tbody>${list.map(b=>{const d=b.createdAt?.toDate?.();return `<tr><td>${escapeHtml(b.eventName||"—")}${b.status==="en_cours"?"<br><b>⚠ Lot incomplet, ne pas utiliser</b>":""}</td><td>${d?d.toLocaleDateString("fr-FR"):"—"}</td><td>${Number(b.quantity)||0}</td><td>${(b.categories||[]).map(c=>escapeHtml(c.name)+" ("+c.quantity+(c.price?" · "+escapeHtml(formatCfa(c.price)):"")+")").join(", ")}</td><td>${escapeHtml(b.note||"—")}</td><td><button type="button" class="btn secondary small" data-download-batch="${escapeHtml(b.id)}">Télécharger CSV</button></td></tr>`}).join("")}</tbody></table></div>`:`<div class="empty">Aucun lot ne correspond à ce filtre.</div>`;
  document.querySelectorAll("[data-download-batch]").forEach(button=>button.addEventListener("click",()=>downloadBatchCsv(button.dataset.downloadBatch,button)));
 }
 $("registryFilter").addEventListener("change",renderBatches);
