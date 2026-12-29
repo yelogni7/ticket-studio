@@ -506,6 +506,8 @@ body{background:#fffaf6;color:#24150f;background-image:radial-gradient(ellipse a
        <div class="field"><label for="layoutRows">Rangées</label><input id="layoutRows" type="number" min="1" max="20" step="1" value="6"></div>
        <div class="field"><label for="layoutMargin">Marge (mm)</label><input id="layoutMargin" type="number" min="0" max="30" step="0.5" value="0"></div>
        <div class="field"><label for="layoutGap">Espacement (mm)</label><input id="layoutGap" type="number" min="0" max="30" step="0.5" value="0"></div>
+       <div class="field"><label for="layoutPaper">Papier</label><select id="layoutPaper"><option value="a4">A4 (21 × 29,7 cm)</option><option value="a3">A3 (29,7 × 42 cm)</option><option value="sra3">SRA3 (32 × 45 cm)</option><option value="a5">A5 (14,8 × 21 cm)</option><option value="letter">Lettre US (21,6 × 27,9 cm)</option></select></div>
+       <div class="field"><label for="layoutOrientation">Orientation</label><select id="layoutOrientation"><option value="portrait">Portrait</option><option value="landscape">Paysage</option></select></div>
       </div>
       <div class="notice layout-summary" id="layoutSummary">6 tickets par feuille A4 portrait · 21 × 4,95 cm.</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn secondary small" type="button" id="saveLayoutBtn">Enregistrer ces réglages</button><button class="btn secondary small" type="button" id="resetLayoutBtn">Réglages par défaut</button></div>
@@ -1184,23 +1186,26 @@ function wireCategoryRows(){document.querySelectorAll(".category-row .remove").f
 $("addCategoryBtn").onclick=()=>{const rows=readCategories();rows.push({name:"",quantity:50});$("categories").insertAdjacentHTML("beforeend",categoryRow(rows[rows.length-1],rows.length-1));wireCategoryRows()};
 function readCategories(){return [...document.querySelectorAll(".category-row")].map(r=>({name:r.querySelector(".cat-name").value.trim(),quantity:Number(r.querySelector(".cat-qty").value),price:r.querySelector(".cat-price").value.trim()}))}
 
-const DEFAULT_PRINT_LAYOUT={widthCm:21,heightCm:4.95,columns:1,rows:6,marginMm:0,gapMm:0};
-const layoutInputIds=["layoutWidth","layoutHeight","layoutColumns","layoutRows","layoutMargin","layoutGap"];
-function readPrintLayout(){return {widthCm:Number($("layoutWidth").value),heightCm:Number($("layoutHeight").value),columns:Number($("layoutColumns").value),rows:Number($("layoutRows").value),marginMm:Number($("layoutMargin").value),gapMm:Number($("layoutGap").value)}}
-function setPrintLayoutInputs(layout={}){const v={...DEFAULT_PRINT_LAYOUT,...layout};$("layoutWidth").value=v.widthCm;$("layoutHeight").value=v.heightCm;$("layoutColumns").value=v.columns;$("layoutRows").value=v.rows;$("layoutMargin").value=v.marginMm;$("layoutGap").value=v.gapMm;updateLayoutSummary()}
+const DEFAULT_PRINT_LAYOUT={widthCm:21,heightCm:4.95,columns:1,rows:6,marginMm:0,gapMm:0,paper:"a4",orientation:"portrait"};
+const PAPERS={a4:[210,297,"A4"],a3:[297,420,"A3"],sra3:[320,450,"SRA3"],a5:[148,210,"A5"],letter:[215.9,279.4,"Lettre US"]};
+function sheetSize(layout){const [w,h,name]=PAPERS[layout.paper]||PAPERS.a4,land=layout.orientation==="landscape";return{w:land?h:w,h:land?w:h,name:name+(land?" paysage":" portrait")}}
+const layoutInputIds=["layoutPaper","layoutOrientation","layoutWidth","layoutHeight","layoutColumns","layoutRows","layoutMargin","layoutGap"];
+function readPrintLayout(){return {widthCm:Number($("layoutWidth").value),heightCm:Number($("layoutHeight").value),columns:Number($("layoutColumns").value),rows:Number($("layoutRows").value),marginMm:Number($("layoutMargin").value),gapMm:Number($("layoutGap").value),paper:$("layoutPaper").value,orientation:$("layoutOrientation").value}}
+function setPrintLayoutInputs(layout={}){const v={...DEFAULT_PRINT_LAYOUT,...layout};$("layoutWidth").value=v.widthCm;$("layoutHeight").value=v.heightCm;$("layoutColumns").value=v.columns;$("layoutRows").value=v.rows;$("layoutMargin").value=v.marginMm;$("layoutGap").value=v.gapMm;$("layoutPaper").value=v.paper;$("layoutOrientation").value=v.orientation;updateLayoutSummary()}
 function validatePrintLayout(layout){
  const values=[layout.widthCm,layout.heightCm,layout.columns,layout.rows,layout.marginMm,layout.gapMm];
  if(values.some(v=>!Number.isFinite(v))||layout.widthCm<=0||layout.heightCm<=0||!Number.isInteger(layout.columns)||!Number.isInteger(layout.rows)||layout.columns<1||layout.rows<1||layout.marginMm<0||layout.gapMm<0)return "Renseignez des dimensions et un nombre de rangées/colonnes valides.";
  const usedW=layout.marginMm*2+layout.columns*layout.widthCm*10+(layout.columns-1)*layout.gapMm;
  const usedH=layout.marginMm*2+layout.rows*layout.heightCm*10+(layout.rows-1)*layout.gapMm;
- if(usedW>210.001||usedH>297.001)return `Cette disposition dépasse la feuille A4 (largeur utilisée : ${usedW.toFixed(1)} mm / 210 mm ; hauteur : ${usedH.toFixed(1)} mm / 297 mm).`;
+ const sheet=sheetSize(layout);
+ if(usedW>sheet.w+.001||usedH>sheet.h+.001)return `Cette disposition dépasse la feuille ${sheet.name} (largeur utilisée : ${usedW.toFixed(1)} mm / ${sheet.w} mm ; hauteur : ${usedH.toFixed(1)} mm / ${sheet.h} mm).`;
  return "";
 }
 function updateLayoutSummary(){
  const layout=readPrintLayout(),error=validatePrintLayout(layout),summary=$("layoutSummary");
  if(error){summary.textContent=error;summary.style.borderColor="#a64b40";return}
  const count=layout.columns*layout.rows;
- summary.textContent=`${count} ticket${count>1?"s":""} par feuille A4 portrait · ${layout.widthCm} × ${layout.heightCm} cm · ${layout.columns} colonne${layout.columns>1?"s":""} × ${layout.rows} rangée${layout.rows>1?"s":""}.`;
+ summary.textContent=`${count} ticket${count>1?"s":""} par feuille ${sheetSize(layout).name} · ${layout.widthCm} × ${layout.heightCm} cm · ${layout.columns} colonne${layout.columns>1?"s":""} × ${layout.rows} rangée${layout.rows>1?"s":""}.`;
  summary.style.borderColor="";
 }
 function renderLayoutSettings(){setPrintLayoutInputs(state.activeEvent?.printLayout||DEFAULT_PRINT_LAYOUT)}
@@ -1248,13 +1253,13 @@ $("generateBtn").addEventListener("click",async()=>{
   state.activeEvent.printLayout=layout;state.activeEvent.categories=categories;
   const used=new Set();const all=[];const batchRef=doc(collection(state.db,"batches"));const batchId=batchRef.id;
   const {jsPDF}=window.jspdf;const ticketW=img.naturalWidth/5,ticketH=img.naturalHeight/5;
-  // Mise en page A4 portrait réglable et enregistrée par événement.
-  const sheetW=210,sheetH=297,columns=layout.columns,rowsPerPage=layout.rows;
+  // Mise en page réglable et enregistrée par événement.
+  const sheet=sheetSize(layout),columns=layout.columns,rowsPerPage=layout.rows;
   const ticketsPerPage=columns*rowsPerPage,boxW=layout.widthCm*10,boxH=layout.heightCm*10;
   const margin=layout.marginMm,gap=layout.gapMm;
   const scale=Math.min(boxW/ticketW,boxH/ticketH);
   const drawW=ticketW*scale,drawH=ticketH*scale;
-  const docPdf=new jsPDF({orientation:"portrait",unit:"mm",format:"a4",compress:true});
+  const docPdf=new jsPDF({orientation:layout.orientation,unit:"mm",format:[sheet.w,sheet.h],compress:true});
   const imageFormat=model?.contentType==="image/png"?"PNG":"JPEG";
   const canvas=document.createElement("canvas");canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;canvas.getContext("2d").drawImage(img,0,0);
   const modelData=canvas.toDataURL(imageFormat==="PNG"?"image/png":"image/jpeg",.95);
@@ -1263,7 +1268,7 @@ $("generateBtn").addEventListener("click",async()=>{
   for(const cat of categories){
    for(let j=0;j<cat.quantity;j++){
     const ticketId=randomId(prefix,used);all.push({id:ticketId,category:cat.name,price:cat.price||"",eventId:event.id,eventName:event.name,batchId,status:"produit"});
-    if(index>0&&index%ticketsPerPage===0)docPdf.addPage("a4","portrait");
+    if(index>0&&index%ticketsPerPage===0)docPdf.addPage([sheet.w,sheet.h],layout.orientation);
     const slot=index%ticketsPerPage,col=slot%columns,row=Math.floor(slot/columns);
     const cellX=margin+col*(boxW+gap),cellY=margin+row*(boxH+gap);
     const ticketX=cellX+(boxW-drawW)/2,ticketY=cellY+(boxH-drawH)/2;
