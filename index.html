@@ -375,6 +375,14 @@ body{background:#fffaf6;color:#24150f;background-image:radial-gradient(ellipse a
 #agentValidationStats table{min-width:650px;width:100%}
 @media(max-width:680px){.top-actions #logoutBtn{display:inline-flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;min-height:36px;padding:8px 11px}}
 
+
+/* Téléphone : tous les tableaux défilent horizontalement ; bouton Contrôle centré. */
+@media(max-width:680px){
+ :where(.main) :where(div,section,article,details){min-width:0}
+ .main .stack,.main .agent-card,.main .grid-main,.main .two-col{grid-template-columns:minmax(0,1fr)}
+ .main .table-wrap{display:block;width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+ .mobile-dock button.dock-primary{grid-column:3;grid-row:1}
+}
 </style>
 </head>
 <body>
