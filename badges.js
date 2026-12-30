@@ -1,17 +1,22 @@
 import {collection,doc,getDoc,getDocs,query,where,writeBatch,updateDoc,serverTimestamp,Bytes} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const $=i=>document.getElementById(i),cv=$("bCanvas"),x=cv.getContext("2d");
-let id=null,status="draft",bg=null,bytes=null,zone,start=null,rows=[];
+let id=null,status="draft",bg=null,bytes=null,zone,start=null,rows=[],sample=null;
 const load=b=>new Promise((ok,ko)=>{const i=new Image(),u=URL.createObjectURL(b);i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=ko;i.src=u});
 const link=i=>new URL("badge.html?campaign="+i,location.href.split(/[?#]/)[0]).href;
 function draw(){if(!bg){cv.width=cv.height=0;return}cv.width=bg.width;cv.height=bg.height;x.drawImage(bg,0,0);
  const X=zone.x*cv.width,Y=zone.y*cv.height,W=zone.w*cv.width,H=zone.h*cv.height,s=$("bShape").value;x.beginPath();
  if(s==="circle")x.ellipse(X+W/2,Y+H/2,W/2,H/2,0,0,7);else if(s==="round"&&x.roundRect)x.roundRect(X,Y,W,H,Math.min(W,H)*.12);else x.rect(X,Y,W,H);
- x.fillStyle="rgba(255,121,46,.55)";x.fill()}
-function reset(){id=null;status="draft";bg=bytes=null;zone={x:.25,y:.25,w:.5,h:.4};$("bName").value=$("bFile").value="";$("bShape").value="rect";$("bFit").value="cover";$("bZoom").value=1;draw()}
+ if(!sample){x.fillStyle="rgba(255,121,46,.55)";x.fill();return}
+ // Même calcul que la page publique : photo centrée, au zoom initial.
+ const k=($("bFit").value==="contain"?Math.min:Math.max)(W/sample.width,H/sample.height)*Math.min(3,Math.max(1,Number($("bZoom").value)||1)),w=sample.width*k,ht=sample.height*k;
+ x.save();x.clip();x.drawImage(sample,X+(W-w)/2,Y+(H-ht)/2,w,ht);x.restore()}
+function reset(){sample=null;$("bTest").value="";id=null;status="draft";bg=bytes=null;zone={x:.25,y:.25,w:.5,h:.4};$("bName").value=$("bFile").value="";$("bShape").value="rect";$("bFit").value="cover";$("bZoom").value=1;draw()}
 const point=e=>{const r=cv.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}};
 cv.onpointerdown=e=>{start=point(e);cv.setPointerCapture(e.pointerId)};cv.onpointerup=cv.onpointercancel=()=>start=null;
 cv.onpointermove=e=>{if(!start)return;const p=point(e),w=Math.abs(p.x-start.x),h=Math.abs(p.y-start.y);if(w<.05||h<.05)return;zone={x:Math.min(p.x,start.x),y:Math.min(p.y,start.y),w,h};draw()};
-$("bShape").onchange=draw;$("bNew").onclick=reset;
+cv.insertAdjacentHTML("beforebegin",'<div class="field"><label for="bTest">Photo d’essai (facultatif, non enregistrée)</label><input id="bTest" type="file" accept="image/*"></div>');
+$("bTest").onchange=async e=>{const f=e.target.files[0];try{sample=f?await load(f):null;draw()}catch{window.Y7.toast("Image illisible.")}};
+$("bShape").onchange=$("bFit").onchange=$("bZoom").oninput=draw;$("bNew").onclick=reset;
 // Le visuel est compressé sous 700 Ko pour tenir dans un document Firestore.
 $("bFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const img=await load(f);let side=1600,q=.92,blob;const c=document.createElement("canvas");
  do{const k=Math.min(1,side/Math.max(img.width,img.height));c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
