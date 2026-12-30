@@ -6,14 +6,35 @@ const link=i=>new URL("badge.html?campaign="+i,location.href.split(/[?#]/)[0]).h
 function draw(){if(!bg){cv.width=cv.height=0;return}cv.width=bg.width;cv.height=bg.height;x.drawImage(bg,0,0);
  const X=zone.x*cv.width,Y=zone.y*cv.height,W=zone.w*cv.width,H=zone.h*cv.height,s=$("bShape").value;x.beginPath();
  if(s==="circle")x.ellipse(X+W/2,Y+H/2,W/2,H/2,0,0,7);else if(s==="round"&&x.roundRect)x.roundRect(X,Y,W,H,Math.min(W,H)*.12);else x.rect(X,Y,W,H);
- if(!sample){x.fillStyle="rgba(255,121,46,.55)";x.fill();return}
+ if(!sample){x.fillStyle="rgba(255,121,46,.55)";x.fill();handles(X,Y,W,H);return}
  // Même calcul que la page publique : photo centrée, au zoom initial.
  const k=($("bFit").value==="contain"?Math.min:Math.max)(W/sample.width,H/sample.height)*Math.min(3,Math.max(1,Number($("bZoom").value)||1)),w=sample.width*k,ht=sample.height*k;
- x.save();x.clip();x.drawImage(sample,X+(W-w)/2,Y+(H-ht)/2,w,ht);x.restore()}
+ x.save();x.clip();x.drawImage(sample,X+(W-w)/2,Y+(H-ht)/2,w,ht);x.restore();handles(X,Y,W,H)}
+function handles(X,Y,W,H){const u=cv.width/(cv.getBoundingClientRect().width||cv.width);x.lineWidth=2*u;x.strokeStyle="#120B09";x.setLineDash([6*u,4*u]);x.strokeRect(X,Y,W,H);x.setLineDash([]);
+ for(const i of [0,.5,1])for(const j of [0,.5,1]){if(i===.5&&j===.5)continue;x.beginPath();x.arc(X+i*W,Y+j*H,7*u,0,7);x.fillStyle="#FF792E";x.fill();x.stroke()}}
 function reset(){sample=null;$("bTest").value="";id=null;status="draft";bg=bytes=null;zone={x:.25,y:.25,w:.5,h:.4};$("bName").value=$("bFile").value="";$("bShape").value="rect";$("bFit").value="cover";$("bZoom").value=1;draw()}
-const point=e=>{const r=cv.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}};
-cv.onpointerdown=e=>{start=point(e);cv.setPointerCapture(e.pointerId)};cv.onpointerup=cv.onpointercancel=()=>start=null;
-cv.onpointermove=e=>{if(!start)return;const p=point(e),w=Math.abs(p.x-start.x),h=Math.abs(p.y-start.y);if(w<.05||h<.05)return;zone={x:Math.min(p.x,start.x),y:Math.min(p.y,start.y),w,h};draw()};
+// Zone photo : tracer, déplacer, redimensionner (souris, un doigt, ou pincement à deux doigts).
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),MIN=.05,fingers=new Map();let drag=null;
+const point=e=>{const r=cv.getBoundingClientRect();return{x:clamp((e.clientX-r.left)/r.width,0,1),y:clamp((e.clientY-r.top)/r.height,0,1)}};
+const spread=()=>{const [a,b]=[...fingers.values()];return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};
+function hit(p){const r=cv.getBoundingClientRect(),z=zone;
+ const near=(v,start,size,px)=>{const out=22/px,inn=Math.min(out,size/4),end=start+size;if(v>=start-out&&v<=start+inn)return-1;if(v>=end-inn&&v<=end+out)return 1;return v>start&&v<end?0:null};
+ const h=near(p.x,z.x,z.w,r.width),v=near(p.y,z.y,z.h,r.height);
+ return h===null||v===null?{mode:"new"}:h||v?{mode:"size",h,v}:{mode:"move"}}
+cv.onpointerdown=e=>{if(!bg)return;e.preventDefault();cv.setPointerCapture(e.pointerId);fingers.set(e.pointerId,e);
+ if(fingers.size===2){drag={mode:"pinch",d:spread()||1,z:{...zone}};return}
+ if(fingers.size===1){const p=point(e);drag={...hit(p),p,z:{...zone}}}};
+cv.onpointerup=cv.onpointercancel=e=>{fingers.delete(e.pointerId);drag=null};
+cv.onpointermove=e=>{if(!bg)return;
+ if(!fingers.has(e.pointerId)){const t=hit(point(e));cv.style.cursor=t.mode==="move"?"move":t.mode==="new"?"crosshair":!t.h?"ns-resize":!t.v?"ew-resize":t.h===t.v?"nwse-resize":"nesw-resize";return}
+ fingers.set(e.pointerId,e);if(!drag)return;const z=drag.z;
+ if(drag.mode==="pinch"){const k=clamp(spread()/drag.d,Math.max(MIN/z.w,MIN/z.h),Math.min(1/z.w,1/z.h)),w=z.w*k,h=z.h*k;zone={x:clamp(z.x+(z.w-w)/2,0,1-w),y:clamp(z.y+(z.h-h)/2,0,1-h),w,h};draw();return}
+ const p=point(e),dx=p.x-drag.p.x,dy=p.y-drag.p.y;
+ if(drag.mode==="move")zone={...z,x:clamp(z.x+dx,0,1-z.w),y:clamp(z.y+dy,0,1-z.h)};
+ else if(drag.mode==="size"){let l=z.x,r=z.x+z.w,t=z.y,b=z.y+z.h;
+  if(drag.h<0)l=clamp(l+dx,0,r-MIN);if(drag.h>0)r=clamp(r+dx,l+MIN,1);if(drag.v<0)t=clamp(t+dy,0,b-MIN);if(drag.v>0)b=clamp(b+dy,t+MIN,1);zone={x:l,y:t,w:r-l,h:b-t}}
+ else{const w=Math.abs(dx),h=Math.abs(dy);if(w<MIN||h<MIN)return;zone={x:Math.min(p.x,drag.p.x),y:Math.min(p.y,drag.p.y),w,h}}
+ draw()};
 cv.insertAdjacentHTML("beforebegin",'<div class="field"><label for="bTest">Photo d’essai (facultatif, non enregistrée)</label><input id="bTest" type="file" accept="image/*"></div>');
 $("bTest").onchange=async e=>{const f=e.target.files[0];try{sample=f?await load(f):null;draw()}catch{window.Y7.toast("Image illisible.")}};
 $("bShape").onchange=$("bFit").onchange=$("bZoom").oninput=draw;$("bNew").onclick=reset;
