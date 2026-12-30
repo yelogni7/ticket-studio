@@ -1,8 +1,11 @@
 // Refuse l’affichage dans le cadre d’un autre site.
 if(window.top!==window.self){document.documentElement.innerHTML="";throw new Error("Affichage en cadre refusé")}
+import {initializeAppCheck,ReCaptchaEnterpriseProvider} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app-check.js";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import {getFirestore,doc,getDoc} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-const db=getFirestore(initializeApp({apiKey:"AIzaSyCdKXjs4xm2XEelSxukfA1MlsAOXh4wVrQ",projectId:"yelogni7-ticket-studio",appId:"1:486778432615:web:b579f4e97204f1a144f8c2"}));
+const app=initializeApp({apiKey:"AIzaSyCdKXjs4xm2XEelSxukfA1MlsAOXh4wVrQ",projectId:"yelogni7-ticket-studio",appId:"1:486778432615:web:b579f4e97204f1a144f8c2"});
+initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider("6Lf4ClUuAAAAAGDi3fsnsnS352VE8-Yv3xiuh_8C"),isTokenAutoRefreshEnabled:true});
+const db=getFirestore(app);
 const $=i=>document.getElementById(i),cv=$("cv"),x=cv.getContext("2d");let c,bg,photo,dx=0,dy=0,last;
 const load=b=>new Promise((ok,ko)=>{const i=new Image(),u=URL.createObjectURL(b);i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=ko;i.src=u});
 function draw(){x.drawImage(bg,0,0,cv.width,cv.height);const z=c.zone,X=z.x*cv.width,Y=z.y*cv.height,W=z.w*cv.width,H=z.h*cv.height;if(!photo)return;

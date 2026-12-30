@@ -1,5 +1,6 @@
 // Refuse l’affichage dans le cadre d’un autre site.
 if(window.top!==window.self){document.documentElement.innerHTML="";throw new Error("Affichage en cadre refusé")}
+import {initializeAppCheck,ReCaptchaEnterpriseProvider} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app-check.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword,sendPasswordResetEmail, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { getFirestore, collection, doc, addDoc, setDoc, getDoc, getDocs, query, where, serverTimestamp, writeBatch, limit, orderBy, runTransaction, updateDoc, arrayUnion, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
@@ -78,7 +79,7 @@ setupMobileNavigation();
 function firebaseConfigured(){return firebaseConfig.apiKey.startsWith("AIza")&&firebaseConfig.projectId!=="REMPLACER_PAR_VOTRE_PROJECT_ID"&&firebaseConfig.appId!=="REMPLACER_PAR_VOTRE_APP_ID"}
 function initFirebase(){
  if(!firebaseConfigured()){setCloud(false,"Configuration Firebase à effectuer");$("loginScreen").classList.remove("hidden");$("loginMessage").textContent="Le studio est prêt. Il faut d'abord renseigner la configuration Firebase dans le fichier HTML."; $("loginBtn").disabled=true;return}
- try{state.app=initializeApp(firebaseConfig);state.auth=getAuth(state.app);state.db=getFirestore(state.app);
+ try{state.app=initializeApp(firebaseConfig);initializeAppCheck(state.app,{provider:new ReCaptchaEnterpriseProvider("6Lf4ClUuAAAAAGDi3fsnsnS352VE8-Yv3xiuh_8C"),isTokenAutoRefreshEnabled:true});state.auth=getAuth(state.app);state.db=getFirestore(state.app);
  onAuthStateChanged(state.auth,async user=>{state.user=user;if(user)await resolveUserAccess(user);else{state.entitlement=null;stopScanner();$("app").classList.add("hidden");$("accessScreen").classList.add("hidden");$("loginScreen").classList.remove("hidden");setCloud(false,"Non connecté")}})
  }catch(e){setCloud(false,"Erreur de configuration");$("loginScreen").classList.remove("hidden");$("loginMessage").textContent=e.message}
 }
