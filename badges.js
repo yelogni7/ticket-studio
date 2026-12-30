@@ -36,10 +36,10 @@ cv.onpointermove=e=>{if(!bg)return;
  else{const w=Math.abs(dx),h=Math.abs(dy);if(w<MIN||h<MIN)return;zone={x:Math.min(p.x,drag.p.x),y:Math.min(p.y,drag.p.y),w,h}}
  draw()};
 cv.insertAdjacentHTML("beforebegin",'<div class="field"><label for="bTest">Photo d’essai (facultatif, non enregistrée)</label><input id="bTest" type="file" accept="image/*"></div>');
-$("bTest").onchange=async e=>{const f=e.target.files[0];try{sample=f?await load(f):null;draw()}catch{window.Y7.toast("Image illisible.")}};
+$("bTest").onchange=async e=>{const f=e.target.files[0];if(f&&(!f.type.startsWith("image/")||f.size>15*1024*1024)){window.Y7.toast("Photo de 15 Mo maximum.");e.target.value="";return}try{sample=f?await load(f):null;draw()}catch{window.Y7.toast("Image illisible.")}};
 $("bShape").onchange=$("bFit").onchange=$("bZoom").oninput=draw;$("bNew").onclick=reset;
 // Le visuel est compressé sous 700 Ko pour tenir dans un document Firestore.
-$("bFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const img=await load(f);let side=1600,q=.92,blob;const c=document.createElement("canvas");
+$("bFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>12*1024*1024){window.Y7.toast("Visuel PNG, JPEG ou WebP de 12 Mo maximum.");e.target.value="";return}try{const img=await load(f);let side=1600,q=.92,blob;const c=document.createElement("canvas");
  do{const k=Math.min(1,side/Math.max(img.width,img.height));c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
   blob=await new Promise(r=>c.toBlob(r,"image/jpeg",q));if(q>.8)q-=.04;else side-=200}while(blob.size>700000);
  bytes=new Uint8Array(await blob.arrayBuffer());bg=await load(blob);draw()}catch{window.Y7.toast("Image illisible.")}};
@@ -66,4 +66,4 @@ $("bList").onclick=async e=>{const b=e.target.closest("[data-a]");if(!b)return;c
  catch(err){toast("Action impossible : "+friendlyError(err))}};
 let owner=null;const page=$("page-badges");let open=false;
 new MutationObserver(()=>{const now=page.classList.contains("active");if(now&&!open){const {state,escapeHtml:h}=window.Y7;if(owner!==state.user.uid){owner=state.user.uid;reset()}
- const cur=$("bEvent").value;$("bEvent").innerHTML=state.events.map(e=>`<option value="${e.id}">${h(e.name)}</option>`).join("");if(state.events.some(e=>e.id===cur))$("bEvent").value=cur;list()}open=now}).observe(page,{attributes:true,attributeFilter:["class"]});
+ const cur=$("bEvent").value;$("bEvent").innerHTML=state.events.map(e=>`<option value="${h(e.id)}">${h(e.name)}</option>`).join("");if(state.events.some(e=>e.id===cur))$("bEvent").value=cur;list()}open=now}).observe(page,{attributes:true,attributeFilter:["class"]});
