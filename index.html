@@ -429,8 +429,8 @@ body{background:#fffaf6;color:#24150f;background-image:radial-gradient(ellipse a
    <button class="admin-workspace-nav" data-page="studio"><span class="nav-icon">▤</span>Production de billets</button>
    <button class="admin-workspace-nav" data-page="registry"><span class="nav-icon">▣</span>Registres</button>
    <button data-page="agents" id="agentsNav" class="organizer-workspace-nav hidden"><span class="nav-icon">♙</span>Agents de contrôle</button>
-   <div class="nav-label admin-only" style="margin-top:16px">Pilotage SaaS</div>
-   <button data-page="saas" class="admin-only"><span class="nav-icon">◫</span>Tableau de bord SaaS</button>
+   <div class="nav-label admin-only" style="margin-top:16px">Unité centrale</div>
+   <button data-page="saas" class="admin-only"><span class="nav-icon">◫</span>Tableau de bord</button>
    <button data-page="organizers" class="admin-only"><span class="nav-icon">♧</span>Organisateurs</button>
    <button data-page="subscriptions" class="admin-only"><span class="nav-icon">◷</span>Abonnements</button>
    <button data-page="sales" class="admin-only"><span class="nav-icon">↗</span>Ventes commerciales</button>
@@ -447,8 +447,6 @@ body{background:#fffaf6;color:#24150f;background-image:radial-gradient(ellipse a
  <div class="mobile-submenu hidden" id="mobileSubmenu"></div>
  <main class="main">
   <header class="topbar"><div><div class="eyebrow"></div><h1 id="pageHeading">Tableau de bord</h1></div><div class="top-actions"><span class="user-chip" id="userEmail"><span class="user-avatar" id="userAvatar">Y7</span><span id="userLabel">Administrateur</span></span><button class="btn secondary small" id="logoutBtn">Déconnexion</button></div></header>
-
-  <section class="panel"><div class="panel-head"><h3>Démarrage rapide</h3><span>3 étapes</span></div><div class="panel-body stack"><div class="notice"><b>01 · Créer un événement</b><br>Renseignez les informations de base et enregistrez l'événement.</div><div class="notice"><b>02 · Préparer le billet</b><br>Importez le visuel, placez la zone QR et définissez les catégories.</div><div class="notice"><b>03 · Produire et archiver</b><br>Générez le PDF et sauvegardez automatiquement le registre CSV.</div></div></section>
   
   <section class="page active" id="page-dashboard">
    <div class="hero"><div><div class="eyebrow">Vue générale</div><h2>La production, <span>en maîtrise.</span></h2><p>Centralisez les modèles de billets, organisez les lots et retrouvez les registres de chaque événement depuis votre espace.</p></div><div class="hero-side">STUDIO DE PRODUCTION<br>VOTRE ESPACE PRIVÉ</div></div>
@@ -468,6 +466,7 @@ body{background:#fffaf6;color:#24150f;background-image:radial-gradient(ellipse a
    </div>
    <div class="grid-main">
     <section class="panel"><div class="panel-head"><h3>Événements récents</h3><span>Mise à jour</span></div><div class="panel-body"><div id="recentEvents" class="event-list"><div class="empty">Chargement des événements…</div></div><div style="margin-top:14px"><button class="btn" data-goto="events">Gérer les événements</button></div></div></section>
+    <section class="panel"><div class="panel-head"><h3>Démarrage rapide</h3><span>3 étapes</span></div><div class="panel-body stack"><div class="notice"><b>01 · Créer un événement</b><br>Renseignez les informations de base et enregistrez l'événement.</div><div class="notice"><b>02 · Préparer le billet</b><br>Importez le visuel, placez la zone QR et définissez les catégories.</div><div class="notice"><b>03 · Produire et archiver</b><br>Générez le PDF et sauvegardez automatiquement le registre CSV.</div></div></section>
    </div>
   </section>
 
@@ -563,7 +562,7 @@ body{background:#fffaf6;color:#24150f;background-image:radial-gradient(ellipse a
 
 
   <section class="page" id="page-saas">
-   <div class="hero"><div><div class="eyebrow">Administration de la plateforme</div><h2>Pilotage <span>SaaS.</span></h2><p>Vue centrale de l’activité de Yelogni7 Ticket Studio : organisateurs, abonnements, ventes et exploitation.</p></div><span class="status-pill">Console centrale</span></div>
+   <div class="hero"><div><div class="eyebrow">Administration de la plateforme</div><h2>Unité <span>Centrale.</span></h2><p>Vue centrale de l’activité de Yelogni7 Ticket Studio : organisateurs, abonnements, ventes et exploitation.</p></div><span class="status-pill">Console centrale</span></div>
    <div class="saas-banner"><div><h3>Bienvenue dans la console Yelogni7</h3><p>La gestion des comptes organisateurs, des droits commerciaux et des paiements confirmés est connectée. Les indicateurs globaux et la gestion des ventes de billets seront enrichis dans les prochaines étapes.</p></div><span class="status-pill">Gestion des accès active</span></div>
    <div class="saas-grid"><div class="saas-tile"><span class="tile-kicker">Comptes organisateurs</span><strong>—</strong><p>Comptes indépendants à provisionner.</p></div><div class="saas-tile"><span class="tile-kicker">Abonnements actifs</span><strong>—</strong><p>Suivi des formules et échéances.</p></div><div class="saas-tile"><span class="tile-kicker">Chiffre d’affaires</span><strong>—</strong><p>Encaissements à consolider.</p></div></div>
    <section class="panel"><div class="panel-head"><h3>État des fondations SaaS</h3><span>Architecture active</span></div><div class="panel-body"><div class="saas-empty">Les espaces organisateurs sont isolés par propriétaire dans Firestore. Les droits de production sont contrôlés côté base de données ; les paiements confirmés alimentent un journal et activent soit un abonnement annuel de 12 mois, soit un droit ponctuel par événement. Les passerelles de paiement en ligne et les indicateurs commerciaux globaux restent à développer.</div></div></section>
@@ -607,7 +606,7 @@ body{background:#fffaf6;color:#24150f;background-image:radial-gradient(ellipse a
     <div class="field"><label for="manualTicketCode">Saisie manuelle du code (si nécessaire)</label><div style="display:flex;gap:8px"><input id="manualTicketCode" placeholder="Identifiant du billet" autocomplete="off"><button class="btn secondary" id="manualVerifyBtn">Vérifier</button></div></div>
    </div></section>
   </section>
-  <footer class="footer" id="appFooter"><span><b style="color:var(--orange)"></b>Yelogni7 Ticket Studio</span><span></span></footer>
+  <footer class="footer" id="appFooter"><span><b style="color:var(--orange)"></b>Yelogni7 Ticket Studio</span><span>2027 - Tous droits réservés</span></footer>
  </main>
 </div>
 <div id="toast" class="toast hidden" role="status"></div>
