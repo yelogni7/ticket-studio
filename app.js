@@ -44,12 +44,12 @@ function showPage(name){if(state.role==="agent"&&name!=="verification")name="ver
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.goto)));
 const mobileGroups={
- home:[{page:"dashboard",label:"Vue d’ensemble"}],
- events:[{page:"events",label:"Gestion des événements"},{page:"badges",label:"Badges « J’y serai »"}],
- tickets:[{page:"studio",label:"Production de billets"}],
- team:[{page:"agents",label:"Agents de contrôle"}],
+ home:[{page:"dashboard"}],
+ events:[{page:"events"},{page:"badges"}],
+ tickets:[{page:"studio"}],
+ team:[{page:"agents"}],
  registry:[{page:"registry",label:"Registre de production"}],
- management:[{page:"saas",label:"Tableau de bord SaaS"},{page:"organizers",label:"Organisateurs"},{page:"subscriptions",label:"Abonnements"},{page:"sales",label:"Ventes commerciales"}]
+ management:[{page:"saas",label:"Tableau de bord"},{page:"organizers",label:"Organisateurs"},{page:"subscriptions",label:"Abonnements"},{page:"sales",label:"Ventes commerciales"}]
 };
 function closeMobileSubmenu(){$("mobileSubmenu").classList.add("hidden");$("mobileSubmenu").innerHTML=""}
 function setupMobileNavigation(){
