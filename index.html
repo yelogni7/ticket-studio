@@ -5,14 +5,14 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://apis.google.com https://www.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://www.google.com data: blob: https://*.googleapis.com https://www.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; worker-src 'self' blob:; frame-src https://yelogni7-ticket-studio.firebaseapp.com https://www.google.com https://recaptcha.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#fffaf6">
-<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#120B09">
+<meta name="color-scheme" content="dark">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Ticket Studio">
 <title>Yelogni7 Ticket Studio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -386,6 +386,102 @@ body{background:#fffaf6;color:#24150f;background-image:radial-gradient(ellipse a
  .main .table-wrap{display:block;width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
  .mobile-dock button.dock-primary{grid-column:3;grid-row:1}
 }
+
+/* ===== REFONTE « NUIT CHAUDE » — Y7 (présentation uniquement) ===== */
+:root{color-scheme:dark;--orange:#FF792E;--ink:#120B09;--ink2:#1d120e;--ink3:#2a1a13;--s1:#1d120e;--s2:#2a1a13;--s3:#3a251b;--white:#fff4ec;--muted:#c4ab9d;--line:rgba(255,158,102,.15);--soft:rgba(255,121,46,.13);--green:#8dc9a0;--red:#ff8b7d;--r:22px;--shadow:0 14px 34px rgba(0,0,0,.34)}
+body{background:linear-gradient(180deg,#3d261b 0,#1b100c 380px,#120B09 900px) fixed #120B09;color:var(--white);line-height:1.45}
+.app{background:transparent}.sidebar{background:#0d0706;border-color:var(--line);box-shadow:none}
+.brand{border-color:var(--line)}.brand-logo{background:#f4eee0;border-radius:14px;padding:5px}.brand small{color:var(--orange)}.brand strong{color:var(--white)}
+.nav-label{color:#8f786b}.nav button{color:#cdb6a9;border-radius:99px;min-height:44px}.nav button:hover,.nav button.active{background:var(--s2);border-color:var(--line);color:var(--white)}.nav button.active{background:var(--orange);color:var(--ink);border-color:var(--orange)}.nav button.active .nav-icon,.nav-icon{color:inherit}.nav button:after{display:none}
+.sidebar-bottom,.footer{border-color:var(--line)}.cloud-state,.footer{color:var(--muted)}
+.topbar{border-color:var(--line)}.topbar h1,.hero h2,.stat strong,.panel-head h3,.section-title h3,.saas-tile strong,.login-card h2{color:var(--white);letter-spacing:-.02em}
+.eyebrow,.panel-head span,.hero h2 span,.stat small{color:var(--orange)}
+.user-chip{background:var(--s2);border-color:var(--line);color:var(--muted);border-radius:99px}.user-avatar{background:var(--orange);color:var(--ink)}
+.hero p,.hero-side,.muted,.event-meta,.field label,.stat label,th{color:var(--muted)}
+.hero p{font-size:13px}.muted,.event-meta{font-size:12px}.field label,.stat label,th,.eyebrow{font-size:10px}
+.stat,.panel,.event-card,.agent-card,.saas-tile{background:linear-gradient(160deg,#241611,#150d0a);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);color:var(--white)}
+.stat{position:relative;overflow:hidden;padding:18px}.stat:after{content:"";position:absolute;right:-22px;top:-22px;width:66px;height:66px;border-radius:50%;background:var(--soft);pointer-events:none}.stat strong{font-size:32px;line-height:1.15}
+.agent-card{background:var(--s2);box-shadow:none;border-radius:18px}
+.panel-head{border-color:var(--line);padding:17px 20px}.panel-head h3{font-size:15px}.panel-body{color:var(--white);padding:20px}.section-title h3{font-size:17px}
+.btn,.category-row .remove{border-radius:99px}
+.btn{background:var(--orange);border-color:var(--orange);color:var(--ink);min-height:44px;padding:11px 22px;font-size:12px;font-weight:700}
+.btn.small{min-height:38px;padding:8px 15px;font-size:11px}
+.btn.secondary{background:var(--s2);color:var(--white);border-color:#5b3b2a}.btn.secondary:hover{background:var(--s3);color:#ffb184;border-color:var(--orange)}
+.btn.danger{background:#341511;border-color:#7d382f;color:#ffaa9f}
+.field input,.field select,.field textarea{background:#100907;color:var(--white);border:1px solid #533829;border-radius:16px;min-height:48px;padding:12px 16px;font-size:14px}
+.field input::placeholder{color:#927b6e}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--orange);box-shadow:0 0 0 3px #ff792e2e}
+.field input:read-only{opacity:.65}input[type=file]::file-selector-button{background:var(--s3);color:var(--white);border:0;border-radius:99px;padding:7px 13px;margin-right:10px}
+.agent-events label{background:var(--s3);color:var(--white);border-radius:99px;padding:10px 14px;min-height:40px}input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--orange)}
+.tag,.status-pill{background:var(--soft);border-color:var(--line);color:#ffae7d;font-size:10px}
+.empty,.saas-empty{background:#160d0a;border:1px dashed #6a4330;border-radius:18px;color:var(--muted);font-size:12px}
+.event-card{padding:20px}.event-card h3{font-size:17px}
+.category-row .remove{height:48px;background:#341511;border-color:#7d382f;color:#ffaa9f}
+.ticket-stage-wrap{background:#0b0605;border-color:var(--line);border-radius:18px}.selection{box-shadow:0 0 0 9999px #08040388}.selection:after{color:var(--ink)}
+.preview-img{background:#0b0605;border-radius:14px}#bCanvas{border-radius:16px}.progress{background:#ffffff18;height:8px}
+.table-wrap{border:1px solid var(--line);border-radius:16px;background:#160d0a}table{font-size:12px}th,td{border-color:#3b281f;padding:13px 12px}th{background:#2a1a13}td{color:#f6e8de}tbody tr:hover td{background:#2a1a13}tr:last-child td{border-bottom:0}
+details>summary{cursor:pointer;color:#ffae7d;padding:10px 0;font-size:13px}
+.notice{background:#2b1a12;border-color:#5e3c29;border-radius:16px;color:#f3ddcf;font-size:12px}
+.notice.warning{background:#3a2708;border-color:#a87626;color:#ffdd9c}.notice.accepted{background:#103020;border-color:#368f59;color:#c2f5d4}.notice.refused{background:#3c1714;border-color:#b8483f;color:#ffd0ca}
+.toast{background:var(--s3);color:var(--white);border-color:var(--orange);border-radius:18px;box-shadow:var(--shadow);font-size:13px}
+#scanResult{border-radius:28px;font-size:18px;padding:26px 20px}#scanResult.accepted{background:#123a25;border:1px solid #36b66b;color:#c8ffda}#scanResult.refused{background:#451d1b;border:1px solid #e35d54;color:#ffd6d1}
+#scanResult.accepted:before,#scanResult.refused:before{content:"✓";display:grid;place-items:center;width:68px;height:68px;margin:0 auto 14px;border-radius:50%;background:#36b66b;color:#06220f;font-size:36px}#scanResult.refused:before{content:"✕";background:#e35d54;color:#2a0705}
+#qrReader{border-radius:22px;overflow:hidden}
+.saas-tile{padding:20px}.saas-tile .tile-kicker{color:#ffae7d}.saas-tile p,.saas-tile li{color:var(--muted);font-size:12px}.saas-tile li{margin:5px 0}
+.saas-banner{background:var(--s2);border-color:var(--line);border-radius:var(--r)}.saas-banner p{color:var(--muted)}
+.login-wrap{max-width:460px;margin:5vh auto}.login-card{background:linear-gradient(180deg,#4a2e21,#1c100c 55%,#120B09);border:1px solid var(--line);border-radius:34px;padding:32px 26px;box-shadow:0 30px 70px #0009}
+.login-card .brand{flex-direction:column;text-align:center;border:0;gap:12px;margin-bottom:18px}.login-card .brand-logo{width:128px;max-height:none;padding:16px 12px;border-radius:30px}.login-card .brand strong{font-size:18px}
+.login-card h2{text-align:center;font-size:28px}.login-card p{color:var(--muted);text-align:center;font-size:13px}.login-card .field label{color:#e3cabc;padding-left:16px}
+.login-card .field input{background:#fff6ef;color:#120B09;border-color:#fff6ef;border-radius:99px;min-height:52px}.login-card .btn{width:100%;margin-top:10px;min-height:50px}
+.signup-extra{border-color:var(--line)}
+
+/* Tablette : rail de navigation et grilles dédiées */
+@media(min-width:681px) and (max-width:1100px){
+.app{grid-template-columns:104px minmax(0,1fr)}.sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;padding:16px 8px;gap:14px}
+.sidebar .brand{justify-content:center;padding:0 0 10px}.sidebar .brand>div,.sidebar .nav-label{display:none}.sidebar .brand-logo{width:70px}
+.sidebar .nav button{flex-direction:column;justify-content:center;gap:4px;text-align:center;border-radius:20px;padding:10px 4px;font-size:10px;min-height:62px;white-space:normal}.sidebar .nav-icon{font-size:21px;width:auto}
+.sidebar-bottom{font-size:10px;padding:10px 0 0;text-align:center}
+.main{padding:22px 24px 40px}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.grid-main,.two-col{grid-template-columns:minmax(0,1fr)}.event-list,.saas-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.form-grid,.layout-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+#page-agents .stack#agentsList{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:681px) and (max-width:860px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Smartphone */
+@media(max-width:680px){
+.sidebar{background:transparent;padding:calc(8px + env(safe-area-inset-top)) 14px 0}.sidebar .brand{border:0;justify-content:center}.brand-logo{width:48px}
+.main{padding:8px 14px 118px}.topbar{border:0;padding-bottom:4px}.topbar h1{font-size:20px}
+.hero{padding:18px 20px;margin:10px 0 16px;border-radius:26px;background:linear-gradient(135deg,#55331f,#24150f);border:1px solid var(--line);flex-direction:column;align-items:flex-start;gap:12px}.hero h2{font-size:26px}
+.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{min-height:100px;padding:14px}.stat strong{font-size:28px}
+.grid-main,.two-col,.stack{gap:12px}.event-list{gap:12px}
+.panel-head{padding:15px 16px;flex-wrap:wrap}.panel-body{padding:15px}
+.event-actions .btn{flex:1 1 40%}.field input,.field select,.field textarea{font-size:16px}
+.category-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 46px;background:var(--s2);padding:12px;border-radius:18px}.category-row>.field:first-child{grid-column:1/-1}
+.layout-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+th:first-child,td:first-child{position:sticky;left:0;z-index:1;background:#22140f;max-width:140px;overflow-wrap:anywhere}
+.saas-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.saas-tile{padding:15px}.saas-tile:has(ul){grid-column:1/-1}.saas-tile strong{font-size:22px}
+.toast{left:14px;right:14px;max-width:none;bottom:calc(102px + env(safe-area-inset-bottom))}
+.login-wrap{margin:0 auto;padding:14px 12px}.login-card{min-height:calc(100vh - 28px);padding:28px 20px}
+.mobile-dock{background:#0a0504;border:1px solid var(--line);box-shadow:0 12px 34px #000a}.mobile-dock button{font-size:10px}.mobile-dock button.dock-primary{border-color:#1b100c}.mobile-dock button.dock-primary span:last-child{font-size:9px}
+.mobile-submenu{background:var(--s2);border-color:var(--line);border-radius:24px;box-shadow:var(--shadow)}.mobile-submenu button{color:var(--white);min-height:48px;font-size:13px}.mobile-submenu button:hover,.mobile-submenu button:active{background:var(--s3);color:#ffb184}}
+@media(max-width:360px){.stats,.saas-grid,.layout-fields{grid-template-columns:minmax(0,1fr)}.top-actions .user-chip{display:none}}
+
+/* Tableaux en cartes : téléphone et petite tablette */
+@media(max-width:900px){
+.main .cartes-wrap{border:0;background:transparent;overflow:visible!important;border-radius:0}
+.main table.cartes,.main table.cartes tbody{display:block;width:100%;min-width:0!important}
+.main table.cartes thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.main table.cartes tbody tr{display:block;margin:0 0 12px;padding:6px 16px;background:#27170f;border:1px solid var(--line);border-radius:20px}
+.main table.cartes td{display:flex;justify-content:space-between;align-items:baseline;gap:14px;position:static;max-width:none;padding:10px 0;border:0;border-bottom:1px solid #3b281f;background:transparent!important;text-align:right;font-size:13px;overflow-wrap:anywhere}
+.main table.cartes td:last-child{border-bottom:0}
+.main table.cartes td:before{content:attr(data-label);flex:0 0 38%;text-align:left;color:var(--muted);font-size:11px;font-weight:600}
+.main table.cartes td:first-child{display:block;text-align:left;font-size:16px;font-weight:700;color:var(--white);padding-top:12px}
+.main table.cartes td:first-child:before{display:block;margin-bottom:2px;font-size:10px;text-transform:uppercase;letter-spacing:.1em}
+.main table.cartes td.statut{align-items:center}
+.main table.cartes td.actions{display:flex;flex-wrap:wrap;justify-content:stretch;gap:8px;text-align:left}
+.main table.cartes td.actions:before{flex-basis:100%}.main table.cartes td.actions .btn{flex:1 1 130px;min-height:44px}
+.main table.cartes td.large{display:block;text-align:center}.main table.cartes td.large:before{display:none}
+.main table.cartes td:empty{display:none}}
+@media(min-width:600px) and (max-width:900px){.main table.cartes tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.main table.cartes tbody tr{margin:0}}
+/* Fond uni en haut et en bas, dans le prolongement des barres du téléphone */
+@media(max-width:680px){body{background:#120B09}.login-card{background:linear-gradient(180deg,#120B09,#3a231a 30%,#1c100c 65%,#120B09);border:0;box-shadow:none}.login-wrap{padding:0}.login-card{min-height:100vh;border-radius:0}}
 </style>
 </head>
 <body>
@@ -621,6 +717,7 @@ body{background:#fffaf6;color:#24150f;background-image:radial-gradient(ellipse a
 <script type="module" src="./tableau.js"></script>
 <script type="module" src="./billets.js"></script>
 <script type="module" src="./profil.js"></script>
+<script type="module" src="./tableaux.js"></script>
 
 <script src="./boot1.js"></script>
 
