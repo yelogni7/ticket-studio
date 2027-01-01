@@ -482,6 +482,9 @@ th:first-child,td:first-child{position:sticky;left:0;z-index:1;background:#22140
 @media(min-width:600px) and (max-width:900px){.main table.cartes tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.main table.cartes tbody tr{margin:0}}
 /* Fond uni en haut et en bas, dans le prolongement des barres du téléphone */
 @media(max-width:680px){body{background:#120B09}.login-card{background:linear-gradient(180deg,#120B09,#3a231a 30%,#1c100c 65%,#120B09);border:0;box-shadow:none}.login-wrap{padding:0}.login-card{min-height:100vh;border-radius:0}}
+/* Titre d'en-tête masqué à l'écran, conservé pour les lecteurs d'écran */
+.topbar > div:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.topbar{justify-content:flex-end}
 </style>
 </head>
 <body>
